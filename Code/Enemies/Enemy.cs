@@ -42,6 +42,8 @@ public sealed class Enemy : Component
 	const float BarInset = 3f;
 	const int PipLimit = 10;
 	const string ShieldModelPath = "models/sheild.vmdl";
+	const string BossShieldModelPath = "models/boss_shield.vmdl";
+	const string BossShieldMaterialPath = "materials/boss_shield/boss_shield.vmat";
 	const float ShieldHeight = 220f;
 	const float ShieldGap = 36f;
 	const int PlateHitsToBreak = 2;
@@ -80,6 +82,7 @@ public sealed class Enemy : Component
 	float attackReadyAt;
 	int plateHits;
 	bool plateBroken;
+	bool bossPlate;
 	float plateHitAt = -99f;
 	Vector2 shootFlank;
 	float flankUntil;
@@ -107,6 +110,11 @@ public sealed class Enemy : Component
 	public bool Frozen => Time.Now < freezeUntil;
 	public float SlowScale => Frozen ? freezeScale : 1f;
 	public int MaxHealth { get; private set; }
+
+	public void UseBossShield()
+	{
+		bossPlate = true;
+	}
 
 	public void Setup( EnemyKind kind, Vector2 flat, int health )
 	{
@@ -902,9 +910,9 @@ public sealed class Enemy : Component
 		meshObject.Parent = shieldPlate;
 
 		shieldMesh = meshObject.AddComponent<ModelRenderer>();
-		var model = Model.Load( ShieldModelPath );
+		var model = Model.Load( bossPlate ? BossShieldModelPath : ShieldModelPath );
 		shieldMesh.Model = model;
-		shieldMesh.MaterialOverride = Material.Load( "materials/sheild/sheild.vmat" );
+		shieldMesh.MaterialOverride = Material.Load( bossPlate ? BossShieldMaterialPath : "materials/sheild/sheild.vmat" );
 		shieldMesh.Tint = Color.White;
 		Blocks.NoEnemyShadow( shieldMesh );
 
