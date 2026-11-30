@@ -10,8 +10,7 @@ public static class Locations
 {
 	public static readonly RunLocation[] Route =
 	{
-		RunLocation.Glass,
-		RunLocation.Yard
+		RunLocation.Glass
 	};
 
 	public const RunLocation Start = RunLocation.Glass;
