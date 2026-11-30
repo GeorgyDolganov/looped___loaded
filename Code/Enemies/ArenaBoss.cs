@@ -172,8 +172,8 @@ public sealed class ArenaBoss : Component
 
 		var origin = ArenaGeometry.FromAngle( spin ) * core.AimedOrigin;
 		var aimed = Lead();
-		var aimedSpeed = core.AimedSpeed * threat;
-		EnemyShot.Fire( loop, origin, aimed, aimedSpeed );
+		var speed = core.AimedSpeed;
+		EnemyShot.Fire( loop, origin, aimed, speed );
 
 		if ( phase < 2 )
 			return;
@@ -182,7 +182,7 @@ public sealed class ArenaBoss : Component
 		for ( var i = 0; i < burst; i++ )
 		{
 			var angle = spin + MathF.Tau * i / burst;
-			EnemyShot.Fire( loop, ArenaGeometry.FromAngle( angle ) * core.BurstOrigin, ArenaGeometry.FromAngle( angle ), core.BurstSpeed * threat );
+			EnemyShot.Fire( loop, ArenaGeometry.FromAngle( angle ) * core.BurstOrigin, ArenaGeometry.FromAngle( angle ), speed );
 		}
 
 		if ( phase >= 3 && !summoned )
@@ -250,7 +250,7 @@ public sealed class ArenaBoss : Component
 		var runner = loop.Runner;
 		var origin = Vector2.Zero;
 		var to = runner.Flat - origin;
-		var speed = GameSettings.Boss.Core.AimedSpeed * loop.Threat;
+		var speed = GameSettings.Boss.Core.AimedSpeed;
 		var travel = to.Length / speed;
 		var predicted = runner.Flat + runner.Tangent * (runner.Speed * travel);
 		return predicted.Length > 1f ? predicted.Normal : to.Normal;
