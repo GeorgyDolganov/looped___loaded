@@ -32,9 +32,7 @@ public sealed class ProgressTrack
 		new() { Id = "grow", Goal = ProgressGoal.PlaceFrame },
 		new() { Id = "inject", Goal = ProgressGoal.WorkOrgan },
 		new() { Id = "chapel", Goal = ProgressGoal.BuyTrait },
-		new() { Id = "lens", Goal = ProgressGoal.BeatBoss, Location = RunLocation.Glass },
-		new() { Id = "ring", Goal = ProgressGoal.RideNextRing },
-		new() { Id = "core", Goal = ProgressGoal.BeatBoss, Location = RunLocation.Yard }
+		new() { Id = "lens", Goal = ProgressGoal.BeatBoss, Location = RunLocation.Glass }
 	};
 
 	readonly HashSet<string> done = new( StringComparer.OrdinalIgnoreCase );
@@ -130,12 +128,6 @@ public sealed class ProgressTrack
 
 		if ( bestLine >= Locations.Index( RunLocation.Glass ) )
 			done.Add( "lens" );
-
-		if ( bestLine >= Locations.Index( RunLocation.Yard ) )
-		{
-			done.Add( "ring" );
-			done.Add( "core" );
-		}
 	}
 
 	void Refresh()

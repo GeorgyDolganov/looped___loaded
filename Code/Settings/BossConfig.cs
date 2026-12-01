@@ -31,7 +31,6 @@ public class CoreBossStats
 	[Property] public float ShotPhase3 { get; set; } = 1.15f;
 	[Property] public float AimedSpeed { get; set; } = 520f;
 	[Property] public float AimedOrigin { get; set; } = 40f;
-	[Property] public float BurstSpeed { get; set; } = 480f;
 	[Property] public float BurstOrigin { get; set; } = 50f;
 	[Property] public int BurstPhase2 { get; set; } = 5;
 	[Property] public int BurstPhase3 { get; set; } = 8;
@@ -60,7 +59,6 @@ public class LensBossStats
 	[Property] public float AimedSpeed { get; set; } = 500f;
 	[Property] public float AimedOrigin { get; set; } = 36f;
 	[Property] public float AimedSpin { get; set; } = 0.4f;
-	[Property] public float BurstSpeed { get; set; } = 460f;
 	[Property] public float BurstOrigin { get; set; } = 44f;
 	[Property] public float BurstSpin { get; set; } = 0.35f;
 	[Property] public int BurstPhase2 { get; set; } = 4;

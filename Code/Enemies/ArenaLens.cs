@@ -127,7 +127,8 @@ public sealed class ArenaLens : Component
 		var interval = MathF.Max( lens.ShotFloor, (phase == 1 ? lens.ShotPhase1 : phase == 2 ? lens.ShotPhase2 : lens.ShotPhase3) / MathF.Sqrt( threat ) );
 		shotAt = Time.Now + interval;
 
-		EnemyShot.Fire( loop, ArenaGeometry.FromAngle( Time.Now * lens.AimedSpin ) * lens.AimedOrigin, Lead(), lens.AimedSpeed * threat );
+		var speed = lens.AimedSpeed;
+		EnemyShot.Fire( loop, ArenaGeometry.FromAngle( Time.Now * lens.AimedSpin ) * lens.AimedOrigin, Lead(), speed );
 
 		if ( phase < 2 )
 			return;
@@ -136,7 +137,7 @@ public sealed class ArenaLens : Component
 		for ( var i = 0; i < burst; i++ )
 		{
 			var angle = Time.Now * lens.BurstSpin + MathF.Tau * i / burst;
-			EnemyShot.Fire( loop, ArenaGeometry.FromAngle( angle ) * lens.BurstOrigin, ArenaGeometry.FromAngle( angle ), lens.BurstSpeed * threat );
+			EnemyShot.Fire( loop, ArenaGeometry.FromAngle( angle ) * lens.BurstOrigin, ArenaGeometry.FromAngle( angle ), speed );
 		}
 	}
 
@@ -144,7 +145,7 @@ public sealed class ArenaLens : Component
 	{
 		var runner = loop.Runner;
 		var to = runner.Flat;
-		var speed = GameSettings.Boss.Lens.AimedSpeed * loop.Threat;
+		var speed = GameSettings.Boss.Lens.AimedSpeed;
 		var travel = to.Length / MathF.Max( GameSettings.Boss.Lens.LeadMinSpeed, speed );
 		var predicted = runner.Flat + runner.Tangent * (runner.Speed * travel);
 		return predicted.Length > 1f ? predicted.Normal : to.Normal;

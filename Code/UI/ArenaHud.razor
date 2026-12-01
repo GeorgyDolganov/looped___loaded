@@ -631,6 +631,7 @@
 						<img class="ring-plate" src="ui/Arena UI/buttons_right.png" />
 						<div class="ring-copy">
 							<label class="title">@GameSettings.Text.Decide.Extract</label>
+							<label class="choice-sub">@GameSettings.Text.F(GameSettings.Text.Decide.ExtractTake, Loop.ExtractOffer)</label>
 						</div>
 					</div>
 					@if ( Loop.HasNextRing )
@@ -766,7 +767,7 @@
 				<div class="extract-plate">
 					<img class="extract-back" src="ui/Arena UI/element_back_merged.png" />
 					<label class="extract-title">@GameSettings.Text.Decide.Extracted</label>
-					<label class="extract-count">@Loop.ExtractedRounds</label>
+					<label class="extract-count">@Loop.ExtractedBiomass</label>
 					<label class="extract-rounds">@GameSettings.Text.Decide.ExtractedRoundsLabel</label>
 					<label class="extract-biomass">@GameSettings.Text.Decide.ExtractedBiomassLabel</label>
 					<div class="card continue-btn" onclick="@GoCity">
@@ -2700,6 +2701,7 @@
 			Loop.HasNextRing,
 			Loop.BestExtract,
 			Loop.ExtractedRounds,
+			Loop.ExtractedBiomass,
 			Loop.BurnedRounds,
 			Loop.ReturnedBiomass );
 
@@ -2724,7 +2726,7 @@
 			city ? (int)OrganLift : 0,
 			Loop.Ascend );
 
-		var tipState = System.HashCode.Combine( HoveredUpgrade?.Id, HoveredUpgrade is null ? 0 : TraitLevel( HoveredUpgrade ), ShowBiomassTip ? 1 : 0, Loop.RunBiomass, Loop.FedBiomass, Loop.City.IsValid() ? Loop.City.Warehouse : 0 );
+		var tipState = System.HashCode.Combine( HoveredUpgrade?.Id, HoveredUpgrade is null ? 0 : TraitLevel( HoveredUpgrade ), ShowBiomassTip ? 1 : 0, Loop.RunBiomass, Loop.ExtractOffer, Loop.FedBiomass, Loop.City.IsValid() ? Loop.City.Warehouse : 0 );
 		return System.HashCode.Combine( System.HashCode.Combine( a, b, c, d, e, f, g, h ), tipState );
 	}
 }
@@ -4703,7 +4705,13 @@
 		margin-top: 0px;
 		text-align: center;
 		white-space: normal;
-		font-size: 32px;
+		font-size: 28px;
+	}
+
+	.overlay.ring .card .choice-sub {
+		margin-top: 0px;
+		font-size: 14px;
+		line-height: 16px;
 	}
 
 	.overlay.ring .card:hover,

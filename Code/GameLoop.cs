@@ -110,6 +110,8 @@ public sealed class GameLoop : Component
 	public int Catches { get; private set; }
 	public int Losses { get; private set; }
 	public int ExtractedRounds { get; private set; }
+	public int ExtractedBiomass { get; private set; }
+	public int ExtractOffer => QuoteExtract().Biomass;
 	public int BurnedRounds { get; private set; }
 	public int ReturnedBiomass { get; private set; }
 	public int BestExtract { get; private set; }
@@ -1087,6 +1089,7 @@ public sealed class GameLoop : Component
 			Arena.ApplyLocation( Location );
 		layoutSeed = Game.Random.Int( 1, int.MaxValue - 1 );
 		ExtractedRounds = 0;
+		ExtractedBiomass = 0;
 		BurnedRounds = 0;
 		ReturnedBiomass = 0;
 		feedClosedOnDeath = false;
@@ -1609,7 +1612,6 @@ public sealed class GameLoop : Component
 		bossWon = true;
 		InBossFight = false;
 		ArenaSounds.Pickup();
-		Announce( HasNextRing ? T.Announce.RingClear : T.Announce.FinalClear );
 	}
 
 	void FinishBossWin()
@@ -1630,23 +1632,16 @@ public sealed class GameLoop : Component
 
 		NoteProgress( ProgressGoal.BeatBoss, Location );
 
+		Phase = RunPhase.DecideRing;
+		ArenaSounds.Tele();
+
 		if ( HasNextRing )
 		{
-			Phase = RunPhase.DecideRing;
-			ArenaSounds.Tele();
 			Announce( T.F( T.Announce.RingClearNext, NextRingCode, NextRingRule ) );
 			Say( "ring" );
-			Autosave();
-			return;
 		}
 
-		var doubled = Math.Max( 1, Stash ) * GameSettings.Run.FinalStashMul;
-		ExtractedRounds = doubled;
-		if ( ExtractedRounds > BestExtract )
-			BestExtract = ExtractedRounds;
-
-		EnterCity( true, doubled );
-		Announce( T.F( T.Announce.FinalBank, ScaleReward( doubled ) ) );
+		Autosave();
 	}
 
 	void CheckLap()
@@ -1883,6 +1878,7 @@ public sealed class GameLoop : Component
 		SacrificeIntroShown = false;
 		FedBiomass = 0;
 		ExtractedRounds = 0;
+		ExtractedBiomass = 0;
 		feedClosedOnDeath = false;
 		progress.Clear();
 		talk.Clear();
@@ -1890,16 +1886,30 @@ public sealed class GameLoop : Component
 		City?.Wipe();
 	}
 
+	(int Rounds, int Biomass) QuoteExtract()
+	{
+		var rounds = Math.Max( 0, Stash );
+		if ( Phase == RunPhase.DecideRing )
+			return (rounds, Math.Max( 0, GameSettings.Run.BossExtractBiomass ));
+
+		return (rounds, ScaleReward( rounds ));
+	}
+
 	void Extract()
 	{
-		ExtractedRounds = Stash;
+		var quote = QuoteExtract();
+		var boss = Phase == RunPhase.DecideRing;
+		ExtractedRounds = quote.Rounds;
 		if ( ExtractedRounds > BestExtract )
 			BestExtract = ExtractedRounds;
 
-		EnterCity( true );
+		if ( boss )
+			EnterCity( true, biomass: quote.Biomass );
+		else
+			EnterCity( true, quote.Rounds );
 	}
 
-	void EnterCity( bool deposit, int rounds = -1 )
+	void EnterCity( bool deposit, int rounds = -1, int biomass = -1 )
 	{
 		if ( !deposit && Phase == RunPhase.Extracted )
 		{
@@ -1910,7 +1920,12 @@ public sealed class GameLoop : Component
 			return;
 		}
 
-		var packed = ScaleReward( Math.Max( 0, rounds >= 0 ? rounds : Stash ) );
+		var packed = biomass >= 0
+			? biomass
+			: ScaleReward( Math.Max( 0, rounds >= 0 ? rounds : Stash ) );
+		if ( deposit )
+			ExtractedBiomass = packed;
+
 		var crossed = false;
 		if ( deposit && City.IsValid() )
 		{
