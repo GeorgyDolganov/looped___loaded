@@ -2459,12 +2459,14 @@ public sealed class GameLoop : Component
 		var inner = Geometry.CoreRadius + wave.InnerPad;
 		var hunt = MathX.Lerp( inner, Geometry.TrackInner - wave.HuntOuterPad, wave.HuntMix );
 		var mid = MathX.Lerp( inner, Geometry.TrackInner - wave.MidOuterPad, wave.MidMix );
-		var outer = Geometry.TrackInner - wave.OuterPad;
 		var offset = Runner.Angle + MathF.PI;
 
-		void Add( EnemyKind kind, float angle, float radius, int hp )
+		void Place( EnemyKind kind, float angle, float radius, int hp, int copies )
 		{
-			var copies = Progression.WaveCopies;
+			// Glimmer stays in the roster, but never enters the arena.
+			if ( kind == EnemyKind.Glimmer )
+				return;
+
 			for ( var n = 0; n < copies; n++ )
 			{
 				var go = Scene.CreateObject();
@@ -2478,34 +2480,21 @@ public sealed class GameLoop : Component
 			}
 		}
 
-		if ( Location == RunLocation.Glass )
-		{
-			SpawnGlassWave( lap, offset, hunt, mid, inner, Add );
-			return;
-		}
-
+		var count = WaveSize( lap );
 		var hp = BodyHealth( lap );
-		var count = RosterCount( lap );
-		Add( EnemyKind.Chaser, offset, hunt, hp );
-		if ( lap <= 1 )
+		var glass = Location == RunLocation.Glass;
+		for ( var i = 0; i < count; i++ )
 		{
-			// First lap: just more plain chasers (6 total, 2 bones each = 12).
-			Add( EnemyKind.Chaser, offset + 2.1f, mid, hp );
-			Add( EnemyKind.Chaser, offset + 4.2f, hunt, hp );
+			var t = count == 1 ? 0.5f : i / (count - 1f);
+			var relative = MathX.Lerp( -2.4f, 2.4f, t );
+			var radius = (i % 3) switch
+			{
+				0 => hunt,
+				1 => mid,
+				_ => inner
+			};
+			Place( WaveKind( i, count, glass ), offset + relative, radius, hp, 1 );
 		}
-
-		if ( count >= 2 )
-			Add( WaveCloak( EnemyKind.Chaser ), offset + 3.1f, hunt, hp );
-		if ( count >= 3 )
-			Add( EnemyKind.Shield, offset + 1.5f, mid, hp );
-		if ( count >= 4 )
-			Add( EnemyKind.Shooter, offset + 2.5f, mid, hp );
-		if ( count >= 5 )
-			Add( EnemyKind.Shield, offset + 3.6f, mid, hp );
-		if ( count >= 6 )
-			Add( EnemyKind.Shooter, offset + 5.0f, outer - 40f, hp );
-
-		AddWaveExtras( lap, offset, hunt, mid, inner, Add, EnemyKind.Chaser );
 	}
 
 	static float LowerHalf( float relative, float edge )
@@ -2515,57 +2504,45 @@ public sealed class GameLoop : Component
 		return -MathF.PI * 0.5f + wrapped / MathF.PI * reach;
 	}
 
-	void SpawnGlassWave( int lap, float offset, float hunt, float mid, float inner, Action<EnemyKind, float, float, int> add )
+	static int WaveSize( int lap )
 	{
-		var hp = BodyHealth( lap );
-		var count = RosterCount( lap );
-		add( EnemyKind.Splinter, offset, hunt, hp );
-		if ( lap <= 1 )
-			add( EnemyKind.Splinter, offset + 3.1f, mid, hp );
-
-		if ( count >= 2 )
-			add( WaveCloak( EnemyKind.Splinter ), offset + 1.4f, mid, hp );
-		if ( count >= 3 )
-			add( EnemyKind.Shardguard, offset + 3.8f, mid, hp );
-		if ( count >= 4 )
-			add( EnemyKind.Shooter, offset + 2.4f, mid, hp );
-		if ( count >= 5 )
-			add( EnemyKind.Splinter, offset + 3.0f, hunt, hp );
-		if ( count >= 6 )
-			add( EnemyKind.Chaser, offset + 3.6f, inner, hp );
-
-		AddWaveExtras( lap, offset, hunt, mid, inner, add, EnemyKind.Splinter );
+		var last = Math.Max( 2, GameSettings.Run.BossOfferLap );
+		var climb = Climb( lap, last );
+		return 4 + (int)MathF.Round( climb * 6f );
 	}
 
-	void AddWaveExtras( int lap, float offset, float hunt, float mid, float inner, Action<EnemyKind, float, float, int> add, EnemyKind kind )
+	static EnemyKind WaveKind( int index, int count, bool glass )
 	{
-		var extra = Progression.ExtraBodies( lap, LocationIndex );
-		for ( var i = 0; i < extra; i++ )
+		var basic = glass ? EnemyKind.Splinter : EnemyKind.Chaser;
+		var specials = Math.Max( 0, count - 4 );
+		for ( var s = 0; s < specials; s++ )
 		{
-			var angle = offset + MathF.Tau * ( i + 0.37f ) / extra;
-			var ring = ( i % 3 ) switch
-			{
-				0 => hunt,
-				1 => mid,
-				_ => inner
-			};
-			add( WaveCloak( kind ), angle, ring, ExtraHealth( lap ) );
+			var at = (s * count + count / 2) / specials;
+			if ( at == index )
+				return SpecialKind( s, glass );
 		}
+
+		return basic;
 	}
+
+	static EnemyKind SpecialKind( int order, bool glass )
+	{
+		var guard = glass ? EnemyKind.Shardguard : EnemyKind.Shield;
+		return order switch
+		{
+			0 => guard,
+			1 => EnemyKind.Shooter,
+			2 => guard,
+			3 => EnemyKind.Shooter,
+			4 => EnemyKind.Chaser,
+			_ => EnemyKind.Chaser
+		};
+	}
+
+	static float Climb( int lap, int last )
+		=> Math.Clamp( (Math.Max( 1, lap ) - 1f) / (last - 1), 0f, 1f );
 
 	int BodyHealth( int lap ) => ScaleHealth( Progression.WaveHealth( WaveBodyHp( lap ), lap, LocationIndex ) );
-
-	int ExtraHealth( int lap ) => ScaleHealth( Progression.WaveHealth( WaveExtraHp( lap ), lap, LocationIndex ) );
-
-	static int RosterCount( int lap )
-	{
-		if ( lap <= 1 )
-			return 1;
-
-		var span = Math.Max( 1, GameSettings.Run.BossOfferLap - 1 );
-		var climb = Math.Clamp( (lap - 1f) / span, 0f, 1f );
-		return Math.Clamp( 2 + (int)MathF.Round( climb * 4f ), 2, 6 );
-	}
 
 	static int WaveBodyHp( int lap )
 	{
@@ -2577,22 +2554,6 @@ public sealed class GameLoop : Component
 
 		return Math.Max( 1, hp );
 	}
-
-	static int WaveExtraHp( int lap )
-	{
-		if ( lap <= 1 )
-			return 1;
-
-		var boss = Math.Max( 2, GameSettings.Run.BossOfferLap );
-		var climb = Math.Clamp( (lap - 1f) / (boss - 1), 0f, 1f );
-		var hp = (int)MathF.Round( 2f + climb * 3f );
-		if ( lap > boss )
-			hp += (lap - boss) / 2;
-
-		return Math.Max( 1, hp );
-	}
-
-	EnemyKind WaveCloak( EnemyKind fallback ) => Locations.IsLast( Location ) ? EnemyKind.Glimmer : fallback;
 
 	void EnterNextRing()
 	{
