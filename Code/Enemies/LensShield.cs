@@ -220,7 +220,7 @@ public sealed class LensShield : Component
 			return;
 
 		var away = normal.Length > 0.01f ? normal.Normal : Vector2.Right;
-		var patch = TakeTop( count > 1 );
+		var patch = TakeBite();
 		if ( patch.Count > 0 )
 			TossPatch( patch, away );
 
@@ -229,7 +229,7 @@ public sealed class LensShield : Component
 			var pieces = 0;
 			while ( Remaining() > 0 && pieces < 8 )
 			{
-				var more = TakeTop( true );
+				var more = TakeBite();
 				if ( more.Count == 0 )
 					break;
 
@@ -312,37 +312,71 @@ public sealed class LensShield : Component
 		return true;
 	}
 
-	List<int> TakeTop( bool deep )
+	List<int> TakeBite()
 	{
 		var patch = new List<int>();
-		var seed = HighestTriangle();
+		var seed = RandomRemaining();
 		if ( seed < 0 )
 			return patch;
 
-		var top = ToWorld( TriangleCenter( seed ) ).z;
-		var floor = top - MathF.Max( MeshHeight() * (deep ? 0.45f : 0.3f), 0.05f );
-		var queue = new Queue<int>();
-		var seen = new HashSet<int>();
-		queue.Enqueue( seed );
-		while ( queue.Count > 0 && patch.Count < 700 )
-		{
-			var tri = queue.Dequeue();
-			if ( taken[tri] || !seen.Add( tri ) )
-				continue;
+		var budget = Math.Max( 1, Remaining() / 4 );
+		var origin = TriangleCenter( seed );
+		var stretch = new Vector3( Game.Random.Float( 0.35f, 2.4f ), Game.Random.Float( 0.35f, 2.4f ), Game.Random.Float( 0.35f, 2.4f ) );
+		var spin = Rotation.FromAxis( Vector3.Up, Game.Random.Float( 0f, 360f ) ) * Rotation.FromAxis( Vector3.Right, Game.Random.Float( 0f, 360f ) );
+		var scores = new float[taken.Length];
+		for ( var i = 0; i < scores.Length; i++ )
+			scores[i] = float.MaxValue;
 
-			if ( patch.Count > 0 && ToWorld( TriangleCenter( tri ) ).z < floor )
+		var pending = new List<int> { seed };
+		scores[seed] = 0f;
+		while ( pending.Count > 0 && patch.Count < budget )
+		{
+			var best = 0;
+			for ( var i = 1; i < pending.Count; i++ )
+			{
+				if ( scores[pending[i]] < scores[pending[best]] )
+					best = i;
+			}
+
+			var tri = pending[best];
+			pending.RemoveAt( best );
+			if ( taken[tri] )
 				continue;
 
 			taken[tri] = true;
 			patch.Add( tri );
 			foreach ( var next in neighbors[tri] )
 			{
-				if ( !taken[next] )
-					queue.Enqueue( next );
+				if ( taken[next] || scores[next] < float.MaxValue )
+					continue;
+
+				var offset = spin * (TriangleCenter( next ) - origin);
+				var scaled = new Vector3( offset.x / stretch.x, offset.y / stretch.y, offset.z / stretch.z );
+				scores[next] = scaled.Length * Game.Random.Float( 0.4f, 1.8f );
+				pending.Add( next );
 			}
 		}
 
 		return patch;
+	}
+
+	int RandomRemaining()
+	{
+		var count = Remaining();
+		if ( count == 0 )
+			return -1;
+
+		var pick = Game.Random.Int( 0, count - 1 );
+		for ( var tri = 0; tri < taken.Length; tri++ )
+		{
+			if ( taken[tri] )
+				continue;
+
+			if ( pick-- == 0 )
+				return tri;
+		}
+
+		return -1;
 	}
 
 	static long Weld( Vector3 position )
@@ -351,40 +385,6 @@ public sealed class LensShield : Component
 		var y = (long)MathF.Round( position.y * 100f );
 		var z = (long)MathF.Round( position.z * 100f );
 		return (x * 73856093) ^ (y * 19349663) ^ (z * 83492791);
-	}
-
-	int HighestTriangle()
-	{
-		var best = -1;
-		var bestZ = float.NegativeInfinity;
-		for ( var tri = 0; tri < taken.Length; tri++ )
-		{
-			if ( taken[tri] )
-				continue;
-
-			var z = ToWorld( TriangleCenter( tri ) ).z;
-			if ( z <= bestZ )
-				continue;
-
-			bestZ = z;
-			best = tri;
-		}
-
-		return best;
-	}
-
-	float MeshHeight()
-	{
-		var minZ = float.MaxValue;
-		var maxZ = float.MinValue;
-		for ( var i = 0; i < sourceVerts.Length; i++ )
-		{
-			var z = ToWorld( sourceVerts[i].Position ).z;
-			minZ = MathF.Min( minZ, z );
-			maxZ = MathF.Max( maxZ, z );
-		}
-
-		return MathF.Max( 0.01f, maxZ - minZ );
 	}
 
 	void TossPatch( List<int> triangles, Vector2 away )
