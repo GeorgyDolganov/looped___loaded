@@ -259,6 +259,7 @@ public sealed class RoundProjectile : Component
 		EnergyLeft -= MathF.Max( 0f, hit.Distance - Radius );
 		travelled += MathF.Max( 0f, hit.Distance );
 		PushTrail( geometry.ToPlayWorld( hit.Position ) );
+		WallSparks.Spawn( Scene, geometry.ToPlayWorld( hit.Position ), hit.Normal, ShotColors.Player );
 
 		if ( BouncesLeft <= 0 && !returning && TurnAround( incoming ) )
 		{

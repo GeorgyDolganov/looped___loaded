@@ -918,13 +918,15 @@ public sealed class Enemy : Component
 
 		var bounds = model.IsValid() ? model.Bounds : default;
 		var height = bounds.Size.z;
-		var scale = height > 1f ? ShieldHeight / height : 1f;
+		var targetHeight = Kind == EnemyKind.Core ? MathF.Max( ShieldHeight, headTop * 0.62f ) : ShieldHeight;
+		var scale = height > 1f ? targetHeight / height : 1f;
 		var yaw = Rotation.FromYaw( -90f );
 		meshObject.LocalRotation = yaw;
 		meshObject.LocalScale = Vector3.One * scale;
 		meshObject.LocalPosition = -(yaw * bounds.Center) * scale;
 
-		shieldReach = ShieldGap + bounds.Size.y * scale * 0.5f;
+		var gap = Kind == EnemyKind.Core ? MathF.Max( ShieldGap, headTop * 0.18f ) : ShieldGap;
+		shieldReach = gap + bounds.Size.y * scale * 0.5f;
 		shieldLift = height * scale * 0.5f + 8f;
 
 		var facing = Blocks.FlatFacing( ShieldFacing );
@@ -975,7 +977,10 @@ public sealed class Enemy : Component
 			headTop = HoboLook.TopOf( height, hoboModel );
 		}
 
-		if ( Kind == EnemyKind.Shardguard || (Kind == EnemyKind.Shield && !plateBroken) )
+		if ( Kind == EnemyKind.Core )
+			bossPlate = true;
+
+		if ( Kind == EnemyKind.Core || Kind == EnemyKind.Shardguard || (Kind == EnemyKind.Shield && !plateBroken) )
 			BuildShield();
 
 		var tint = LiveTint;

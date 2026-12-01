@@ -181,6 +181,7 @@
           "Flags": 0,
           "BackgroundColor": "0.15,0.16,0.18,1",
           "ClearFlags": "All",
+          "DisableAntiAliasing": false,
           "EnablePostProcessing": true,
           "FieldOfView": 60,
           "FovAxis": "Horizontal",
@@ -5531,7 +5532,7 @@
       "__version": 2,
       "Flags": 0,
       "Name": "Point Light (1)",
-      "Position": "-786.953003,703.629761,0.000414205715",
+      "Position": "-640,640,64",
       "Rotation": "0,0,0,1",
       "Scale": "1,1,1",
       "Tags": "light_point,light",
@@ -5616,7 +5617,7 @@
       "__version": 2,
       "Flags": 0,
       "Name": "Point Light (2)",
-      "Position": "150.184509,960.104675,-5.74588776E-05",
+      "Position": "150.184509,832,64",
       "Rotation": "0,0,0,1",
       "Scale": "1,1,1",
       "Tags": "light_point,light",
@@ -5701,7 +5702,7 @@
       "__version": 2,
       "Flags": 0,
       "Name": "Point Light (6)",
-      "Position": "-992,1088,-32",
+      "Position": "-992.000061,1792,-128",
       "Rotation": "0,0,0,1",
       "Scale": "1,1,1",
       "Tags": "light_point,light",
@@ -6381,7 +6382,7 @@
       "__version": 2,
       "Flags": 0,
       "Name": "Point Light (8)",
-      "Position": "512,1376,0",
+      "Position": "512,1760,128",
       "Rotation": "0,0,0,1",
       "Scale": "1,1,1",
       "Tags": "light_point,light",
@@ -6466,7 +6467,7 @@
       "__version": 2,
       "Flags": 0,
       "Name": "Point Light (3)",
-      "Position": "804.817383,440.879364,0.000384688377",
+      "Position": "704,440.879395,32",
       "Rotation": "0,0,0,1",
       "Scale": "1,1,1",
       "Tags": "light_point,light",
@@ -6912,6 +6913,11 @@
               }
             ]
           },
+          "AngularVelocity": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
           "ApplyAlpha": true,
           "ApplyColor": true,
           "ApplyRotation": true,
@@ -7078,7 +7084,11 @@
             "compiled": null
           },
           "StartingAnimationName": "Default",
-          "TextureFilter": "Bilinear"
+          "StretchFadeIn": 0,
+          "StretchLengthLimits": "0,2000",
+          "StretchTime": 0.1,
+          "TextureFilter": "Bilinear",
+          "VelocityStretch": false
         },
         {
           "__type": "Sandbox.ParticleSphereEmitter",
@@ -7090,7 +7100,10 @@
           "DestroyOnEnd": false,
           "DistanceBias": "1,1,1",
           "Duration": 5,
+          "LocalDirection": false,
           "Loop": true,
+          "MinimumRadius": 0,
+          "NormalizeBias": false,
           "OnComponentDestroy": null,
           "OnComponentDisabled": null,
           "OnComponentEnabled": null,
@@ -7099,10 +7112,49 @@
           "OnComponentUpdate": null,
           "OnEdge": false,
           "OneSidedAxes": "None",
+          "RadialVelocity": 0,
           "Radius": 100,
           "Rate": 5,
           "RateOverDistance": 0,
           "Velocity": 0
+        }
+      ],
+      "Children": []
+    },
+    {
+      "__guid": "2d5c86d2-37d4-4e03-b91d-3baec9294f3a",
+      "__version": 2,
+      "Flags": 0,
+      "Name": "Volumetric Fog",
+      "Position": "32,64,-96",
+      "Rotation": "0,0,0,1",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.VolumetricFogVolume",
+          "__guid": "206a5c1a-0b45-435f-a31a-ce32d4edd302",
+          "__enabled": true,
+          "Flags": 0,
+          "Bounds": {
+            "Mins": "-1856,-1984,-1500",
+            "Maxs": "1500,1500,1500"
+          },
+          "Color": "1,0,0,1",
+          "FalloffExponent": 1,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "Strength": 1
         }
       ],
       "Children": []
@@ -7126,6 +7178,10 @@
       "AgentRadius": 16,
       "AgentStepSize": 18,
       "AgentMaxSlope": 40,
+      "GenerateLinks": false,
+      "AgentMaxDrop": 192,
+      "AgentMaxJumpDistance": 250,
+      "AgentMaxJumpHeight": 80,
       "ExcludedBodies": "",
       "IncludedBodies": "",
       "DeferGeneration": false,

@@ -121,6 +121,7 @@ public sealed class EnemyShot : Component
 				Loop.Arena.PushSpinner( hit.WallIndex, hit.Position, Direction );
 
 			ImpactFlash.Spawn( Scene, geometry.ToPlayWorld( hit.Position ), ShotColors.Enemy, 0.5f );
+			WallSparks.Spawn( Scene, geometry.ToPlayWorld( hit.Position ), hit.Normal, ShotColors.Enemy );
 			DestroyShot();
 			return;
 		}

@@ -651,6 +651,21 @@ public sealed class ArenaBuilder : Component
 		Geometry.PushSpinner( index, hitPos, incoming );
 	}
 
+	static Vector3 HitLift( Vector2 hitNormal ) => new Vector3( hitNormal.x, hitNormal.y, 0f ) * 16f + Vector3.Up * 10f;
+
+	ModelRenderer PanelGlass( int index )
+	{
+		GameObject go = null;
+		if ( !panelVisuals.TryGetValue( index, out go ) )
+			authoredVisuals.TryGetValue( index, out go );
+
+		if ( !go.IsValid() )
+			return null;
+
+		var visual = FindChild( go, "Glass" );
+		return visual.IsValid() ? visual.GetComponent<ModelRenderer>() : null;
+	}
+
 	public void KickPanel( int index, Vector2 hitPos, Vector2 hitNormal, float extraDegrees = 0f, bool allowSecond = false )
 	{
 		Geometry.KickPanel( index, hitPos, hitNormal, extraDegrees, allowSecond );
@@ -680,16 +695,19 @@ public sealed class ArenaBuilder : Component
 			var world = Geometry.ToPlayWorld( hitPos );
 			ArenaSounds.Crack( world );
 			ImpactFlash.Spawn( Scene, world, GlassCrackTint, 1.15f );
+			GlassStrike.Spawn( Scene, PanelGlass( index ), world + HitLift( hitNormal ) );
 			return hit;
 		}
 
 		if ( hit == GlassHit.Shatter )
 		{
+			var mesh = PanelGlass( index );
 			RemovePanelVisual( index );
 			BurstGlass( wall );
 			var world = Geometry.ToPlayWorld( hitPos );
 			ArenaSounds.Shatter( world );
 			ImpactFlash.Spawn( Scene, world, GlassShardTint, 1.8f );
+			GlassStrike.Spawn( Scene, mesh, world + HitLift( hitNormal ) );
 			return hit;
 		}
 

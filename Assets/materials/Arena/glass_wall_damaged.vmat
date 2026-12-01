@@ -2,7 +2,7 @@
 
 Layer0
 {
-	shader "materials/shaders/nearest.shader"
+	shader "materials/shaders/glass_wall.shader"
 
 	Texture_ps_0 "textures/glass_wall_damaged.png"
 

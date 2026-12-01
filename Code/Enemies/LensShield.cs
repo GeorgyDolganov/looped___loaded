@@ -1,9 +1,10 @@
 namespace LoopedLoaded;
 
-// Placeholder shield for the Lens boss: a flattened box that player rounds break in one hit.
-// Boss shots never look at these, so they pass straight through.
 public sealed class LensShield : Component
 {
+	const string ModelPath = "models/boss_shield.vmdl";
+	const string MaterialPath = "materials/boss_shield/boss_shield.vmat";
+
 	static readonly Color ShieldTint = new Color( 0.55f, 0.85f, 0.95f );
 	static readonly Color CrackedTint = new Color( 0.95f, 0.98f, 1f );
 
@@ -39,8 +40,26 @@ public sealed class LensShield : Component
 
 		var world = loop.Geometry.ToPlayWorld( shield.center );
 		go.WorldPosition = world;
-		shield.visual = Blocks.SpawnBox( go, "Shield Box", world, Blocks.FlatFacing( shield.along ),
-			new Vector3( length, thickness, height ), ShieldTint, false );
+		go.WorldRotation = Blocks.FlatFacing( shield.along );
+
+		var model = Model.Load( ModelPath );
+		var bounds = model.IsValid() ? model.Bounds : default;
+		var tilt = Rotation.FromYaw( 90f );
+		const float scale = 0.01f;
+
+		var meshObject = go.Scene.CreateObject();
+		meshObject.Name = "Shield Mesh";
+		meshObject.Parent = go;
+		meshObject.LocalRotation = tilt;
+		meshObject.LocalScale = new Vector3( scale, scale, scale );
+		meshObject.LocalPosition = -(tilt * bounds.Center) * scale;
+
+		var renderer = meshObject.AddComponent<ModelRenderer>();
+		renderer.Model = model;
+		renderer.MaterialOverride = Material.Load( MaterialPath );
+		renderer.Tint = Color.White;
+		Blocks.NoEnemyShadow( renderer );
+		shield.visual = meshObject;
 
 		loop.Shields.Add( shield );
 		return shield;
@@ -62,13 +81,8 @@ public sealed class LensShield : Component
 		angle += turn * MathX.DegreeToRadian( degrees ) * RealTime.Delta;
 		Place();
 
-		var world = loop.Geometry.ToPlayWorld( center );
-		GameObject.WorldPosition = world;
-		if ( visual.IsValid() )
-		{
-			visual.WorldPosition = world;
-			visual.WorldRotation = Blocks.FlatFacing( along );
-		}
+		GameObject.WorldPosition = loop.Geometry.ToPlayWorld( center );
+		GameObject.WorldRotation = Blocks.FlatFacing( along );
 	}
 
 	// Nearest shield touched by something of the given radius travelling a -> b, with the distance to first contact.
