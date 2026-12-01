@@ -63,7 +63,11 @@ public sealed class ArenaBuilder : Component
 
 	protected override void OnAwake() => BindScene();
 
-	protected override void OnStart() => BindScene();
+	protected override void OnStart()
+	{
+		BindScene();
+		AddGround( FindChild( FindChild( GameObject, "Floor" ), "Slab" ) );
+	}
 
 	public void BindScene()
 	{
@@ -215,7 +219,8 @@ public sealed class ArenaBuilder : Component
 	{
 		var root = FindChild( GameObject, "Floor" ) ?? ReplaceGroup( "Floor" );
 		var span = BoundaryRadius * 2.8f;
-		Blocks.SpawnBox( root, "Slab", new Vector3( 0, 0, -30f ), Rotation.Identity, new Vector3( span, span, 60f ), FloorTint );
+		var slab = Blocks.SpawnBox( root, "Slab", new Vector3( 0, 0, -30f ), Rotation.Identity, new Vector3( span, span, 60f ), FloorTint );
+		AddGround( slab );
 	}
 
 	void BuildTrack()
@@ -960,6 +965,22 @@ public sealed class ArenaBuilder : Component
 		go.Name = name;
 		go.Parent = GameObject;
 		return go;
+	}
+
+	static void AddGround( GameObject slab )
+	{
+		if ( !slab.IsValid() || slab.GetComponent<BoxCollider>().IsValid() )
+			return;
+
+		var renderer = slab.GetComponent<ModelRenderer>();
+		var bounds = renderer.IsValid() && renderer.Model.IsValid() ? renderer.Model.Bounds : default;
+		if ( bounds.Size.Length < 0.001f )
+			return;
+
+		var ground = slab.AddComponent<BoxCollider>();
+		ground.Center = bounds.Center;
+		ground.Scale = bounds.Size;
+		ground.Friction = 0.9f;
 	}
 
 	static GameObject FindChild( GameObject parent, string name )

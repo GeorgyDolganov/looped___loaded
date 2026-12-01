@@ -390,7 +390,7 @@ public sealed class RoundProjectile : Component
 
 			if ( target.BlocksFrom( Direction, this ) )
 			{
-				target.SoakPlate( ShotDamage() );
+				target.SoakPlate( ShotDamage(), geometry.ToPlayWorld( Flat ), -Direction );
 				if ( Locations.IsBoss( target.Kind ) )
 					Loop.NoteArmor();
 
@@ -555,7 +555,7 @@ public sealed class RoundProjectile : Component
 
 				if ( target.BlocksDamage( Direction, this ) )
 				{
-					target.SoakPlate( ShotDamage( true ) );
+					target.SoakPlate( ShotDamage( true ), geometry.ToPlayWorld( target.Flat ), -Direction );
 					continue;
 				}
 

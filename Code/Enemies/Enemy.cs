@@ -42,6 +42,7 @@ public sealed class Enemy : Component
 	const float BarInset = 3f;
 	const int PipLimit = 10;
 	const string ShieldModelPath = "models/sheild.vmdl";
+	const string ShieldMaterialPath = "materials/sheild/sheild.vmat";
 	const string BossShieldModelPath = "models/boss_shield.vmdl";
 	const string BossShieldMaterialPath = "materials/boss_shield/boss_shield.vmat";
 	const float ShieldHeight = 220f;
@@ -83,6 +84,7 @@ public sealed class Enemy : Component
 	int plateHits;
 	bool plateBroken;
 	bool bossPlate;
+	ShieldBreak plateCut;
 	float plateHitAt = -99f;
 	Vector2 shootFlank;
 	float flankUntil;
@@ -200,7 +202,7 @@ public sealed class Enemy : Component
 		return !plateBroken;
 	}
 
-	public bool SoakPlate( int damage )
+	public bool SoakPlate( int damage, Vector3 at = default, Vector2 normal = default )
 	{
 		if ( plateBroken || (Kind != EnemyKind.Shield && Kind != EnemyKind.Shardguard) )
 			return false;
@@ -210,12 +212,26 @@ public sealed class Enemy : Component
 
 		plateHits++;
 		plateHitAt = Time.Now;
-		if ( plateHits < PlateHitsToBreak && damage < PlateBurstDamage )
+		if ( at == default )
+			at = shieldPlate.IsValid() ? shieldPlate.WorldPosition : WorldPosition;
+		if ( normal.Length <= 0.01f )
+			normal = Vector2.Right;
+
+		var breaking = plateHits >= PlateHitsToBreak || damage >= PlateBurstDamage;
+		if ( !breaking )
+		{
+			ImpactFlash.Spawn( Scene, at, Color.White, 0.7f );
+			WallSparks.Spawn( Scene, at, normal, new Color( 1f, 0.78f, 0.42f ) );
+			plateCut?.Flake( Scene, normal, 1 );
+			ArenaSounds.Hit( at );
 			return true;
+		}
 
 		plateBroken = true;
-		var world = shieldPlate.IsValid() ? shieldPlate.WorldPosition : WorldPosition;
-		ArenaSounds.Crack( world );
+		ImpactFlash.Spawn( Scene, at, Color.White, 1.2f );
+		WallSparks.Spawn( Scene, at, normal, new Color( 1f, 0.86f, 0.55f ) );
+		plateCut?.Flake( Scene, normal, 3 );
+		ArenaSounds.Crack( at );
 		return true;
 	}
 
@@ -224,6 +240,7 @@ public sealed class Enemy : Component
 		var plate = shieldPlate;
 		shieldPlate = null;
 		shieldMesh = null;
+		plateCut = null;
 		if ( !plate.IsValid() )
 			return;
 
@@ -912,7 +929,8 @@ public sealed class Enemy : Component
 		shieldMesh = meshObject.AddComponent<ModelRenderer>();
 		var model = Model.Load( bossPlate ? BossShieldModelPath : ShieldModelPath );
 		shieldMesh.Model = model;
-		shieldMesh.MaterialOverride = Material.Load( bossPlate ? BossShieldMaterialPath : "materials/sheild/sheild.vmat" );
+		var materialPath = bossPlate ? BossShieldMaterialPath : ShieldMaterialPath;
+		shieldMesh.MaterialOverride = Material.Load( materialPath );
 		shieldMesh.Tint = Color.White;
 		Blocks.NoEnemyShadow( shieldMesh );
 
@@ -932,6 +950,7 @@ public sealed class Enemy : Component
 		var facing = Blocks.FlatFacing( ShieldFacing );
 		shieldPlate.WorldRotation = facing;
 		shieldPlate.WorldPosition = WorldPosition + facing.Forward * shieldReach + Vector3.Up * shieldLift;
+		plateCut = new ShieldBreak( meshObject, materialPath );
 	}
 
 	void RebuildVisuals()
@@ -942,6 +961,7 @@ public sealed class Enemy : Component
 		body?.Destroy();
 		shieldPlate?.Destroy();
 		shieldMesh = null;
+		plateCut = null;
 		outline?.GameObject?.Destroy();
 		hpBack?.GameObject?.Destroy();
 		hpFill?.GameObject?.Destroy();

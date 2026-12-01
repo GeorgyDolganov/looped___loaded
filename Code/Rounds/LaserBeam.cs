@@ -393,7 +393,7 @@ public sealed class LaserBeam : Component
 				if ( Locations.IsBoss( enemy.Kind ) )
 					loop.NoteArmor();
 				soaked.Add( enemy );
-				enemy.SoakPlate( damage );
+				enemy.SoakPlate( damage, loop.Geometry.ToPlayWorld( latch.At ), -incoming );
 				shielded[latch.Bolt] = latch.Segment;
 				continue;
 			}

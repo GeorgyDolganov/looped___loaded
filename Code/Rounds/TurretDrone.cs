@@ -150,7 +150,7 @@ public sealed class TurretDrone : Component
 
 		if ( target.BlocksFrom( aim, null, false, contact ) )
 		{
-			target.SoakPlate( 1 );
+			target.SoakPlate( 1, Loop.Geometry.ToPlayWorld( contact ), -aim );
 			if ( Locations.IsBoss( target.Kind ) )
 				Loop.NoteArmor();
 
