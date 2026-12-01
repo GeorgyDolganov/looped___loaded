@@ -128,7 +128,8 @@ public sealed class LaserBeam : Component
 			var shield = LensShield.Nearest( loop, pos, pos + dir * span, width * 0.5f, out var shieldAt );
 			if ( shield is not null )
 			{
-				shield.Hit( GameSettings.Boss.Lens.ShieldBeamCooldown );
+				var hit = loop.Geometry.ToPlayWorld( pos + dir * shieldAt );
+				shield.Hit( hit, -dir, GameSettings.Boss.Lens.ShieldBeamCooldown );
 				span = shieldAt;
 				end = pos + dir * span;
 				wallHit = false;

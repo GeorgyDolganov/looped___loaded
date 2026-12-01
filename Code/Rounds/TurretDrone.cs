@@ -142,8 +142,9 @@ public sealed class TurretDrone : Component
 		var shield = LensShield.Nearest( Loop, flat, contact, 6f, out var shieldAt );
 		if ( shield is not null )
 		{
-			tracerEnd = Loop.Geometry.ToPlayWorld( flat + aim * shieldAt ) + Vector3.Up * 50f;
-			shield.Hit();
+			var hit = Loop.Geometry.ToPlayWorld( flat + aim * shieldAt );
+			tracerEnd = hit + Vector3.Up * 50f;
+			shield.Hit( hit, -aim );
 			return;
 		}
 

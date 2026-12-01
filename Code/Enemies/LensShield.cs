@@ -11,15 +11,17 @@ public sealed class LensShield : Component
 	int hitsLeft = 2;
 	float lastHit = -99f;
 
+	const float FlashTime = 0.12f;
+
 	GameLoop loop;
 	GameObject visual;
+	BoxCollider hull;
 	Vector2 center;
 	Vector2 along;
 	float angle;
 	float radius;
 	float turn;
-	float halfLength;
-	float halfThick;
+	float flashUntil = -99f;
 
 	// turn: +1 orbits counter-clockwise, -1 clockwise, at a fixed speed from the boss config.
 	public static LensShield Spawn( GameObject parent, GameLoop loop, float angle, float radius, float turn, float length, float thickness, float height )
@@ -33,8 +35,6 @@ public sealed class LensShield : Component
 		shield.angle = angle;
 		shield.radius = radius;
 		shield.turn = turn;
-		shield.halfLength = length * 0.5f;
-		shield.halfThick = thickness * 0.5f;
 		shield.hitsLeft = Math.Max( 1, GameSettings.Boss.Lens.ShieldHits );
 		shield.Place();
 
@@ -59,6 +59,11 @@ public sealed class LensShield : Component
 		renderer.MaterialOverride = Material.Load( MaterialPath );
 		renderer.Tint = Color.White;
 		Blocks.NoEnemyShadow( renderer );
+
+		var collider = meshObject.AddComponent<BoxCollider>();
+		collider.Center = bounds.Center;
+		collider.Scale = bounds.Size;
+		shield.hull = collider;
 		shield.visual = meshObject;
 
 		loop.Shields.Add( shield );
@@ -74,6 +79,8 @@ public sealed class LensShield : Component
 
 	protected override void OnUpdate()
 	{
+		PaintFlash();
+
 		if ( !loop.IsValid() || loop.IsFrozen )
 			return;
 
@@ -115,21 +122,37 @@ public sealed class LensShield : Component
 	public bool Crosses( Vector2 a, Vector2 b, float radius, out float at )
 	{
 		at = 0f;
-		var across = new Vector2( -along.y, along.x );
-		var pa = new Vector2( ArenaGeometry.Dot( a - center, along ), ArenaGeometry.Dot( a - center, across ) );
-		var pb = new Vector2( ArenaGeometry.Dot( b - center, along ), ArenaGeometry.Dot( b - center, across ) );
-		var delta = pb - pa;
-		var hx = halfLength + radius;
-		var hy = halfThick + radius;
+		if ( !hull.IsValid() || !hull.GameObject.IsValid() )
+			return false;
 
+		var mesh = hull.GameObject;
+		var scale = mesh.WorldScale;
+		var height = mesh.WorldPosition.z;
+		var localA = ToHull( mesh, new Vector3( a.x, a.y, height ), scale ) - hull.Center;
+		var localB = ToHull( mesh, new Vector3( b.x, b.y, height ), scale ) - hull.Center;
+		var pad = new Vector3( Divide( radius, scale.x ), Divide( radius, scale.y ), Divide( radius, scale.z ) );
+		var half = hull.Scale * 0.5f + pad;
+		var delta = localB - localA;
 		var enter = 0f;
 		var leave = 1f;
-		if ( !Slab( pa.x, delta.x, hx, ref enter, ref leave ) || !Slab( pa.y, delta.y, hy, ref enter, ref leave ) )
+		if ( !Slab( localA.x, delta.x, half.x, ref enter, ref leave ) )
+			return false;
+		if ( !Slab( localA.y, delta.y, half.y, ref enter, ref leave ) )
+			return false;
+		if ( !Slab( localA.z, delta.z, half.z, ref enter, ref leave ) )
 			return false;
 
 		at = enter;
 		return true;
 	}
+
+	static Vector3 ToHull( GameObject mesh, Vector3 world, Vector3 scale )
+	{
+		var local = mesh.WorldRotation.Inverse * (world - mesh.WorldPosition);
+		return new Vector3( Divide( local.x, scale.x ), Divide( local.y, scale.y ), Divide( local.z, scale.z ) );
+	}
+
+	static float Divide( float value, float scale ) => MathF.Abs( scale ) > 0.00001f ? value / scale : 0f;
 
 	static bool Slab( float start, float delta, float half, ref float enter, ref float leave )
 	{
@@ -148,7 +171,7 @@ public sealed class LensShield : Component
 
 	// One hit on the shield. Breaks it once the configured number of hits has landed.
 	// cooldown > 0 ignores hits that arrive sooner than that after the last one (for continuous beams).
-	public void Hit( float cooldown = 0f )
+	public void Hit( Vector3 at, Vector2 normal, float cooldown = 0f )
 	{
 		if ( !GameObject.IsValid() )
 			return;
@@ -157,37 +180,40 @@ public sealed class LensShield : Component
 			return;
 
 		lastHit = RealTime.Now;
+		flashUntil = Time.Now + FlashTime;
 		hitsLeft--;
+		PaintFlash();
 
 		if ( hitsLeft > 0 )
 		{
-			Crack();
+			ImpactFlash.Spawn( Scene, at, CrackedTint, 0.7f );
+			WallSparks.Spawn( Scene, at, normal, new Color( 1f, 0.78f, 0.42f ) );
+			ArenaSounds.Hit( at );
+
+			var renderer = visual.IsValid() ? visual.GetComponent<ModelRenderer>() : null;
+			if ( renderer.IsValid() )
+				renderer.Tint = CrackedTint;
 			return;
 		}
 
+		ImpactFlash.Spawn( Scene, at, ShieldTint, 1.2f );
+		WallSparks.Spawn( Scene, at, normal, new Color( 1f, 0.86f, 0.55f ) );
+		ArenaSounds.Crack( at );
+
 		if ( loop.IsValid() )
-		{
 			loop.Shields.Remove( this );
-			var world = loop.Geometry.ToPlayWorld( center );
-			ImpactFlash.Spawn( Scene, world, ShieldTint, 1.3f );
-			ArenaSounds.Crack( world );
-		}
 
 		GameObject.Destroy();
 	}
 
-	void Crack()
+	void PaintFlash()
 	{
-		if ( loop.IsValid() )
-		{
-			var world = loop.Geometry.ToPlayWorld( center );
-			ImpactFlash.Spawn( Scene, world, CrackedTint, 0.8f );
-			ArenaSounds.Crack( world );
-		}
-
 		var renderer = visual.IsValid() ? visual.GetComponent<ModelRenderer>() : null;
-		if ( renderer.IsValid() )
-			renderer.Tint = CrackedTint;
+		if ( !renderer.IsValid() )
+			return;
+
+		var white = Time.Now < flashUntil ? 1f : 0f;
+		renderer.Attributes.Set( "HitFlash", white );
 	}
 
 	protected override void OnDestroy()

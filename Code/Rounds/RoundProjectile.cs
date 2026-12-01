@@ -343,10 +343,11 @@ public sealed class RoundProjectile : Component
 				continue;
 
 			var shield = Loop.Shields[i];
-			if ( !shield.IsValid() || !shield.Crosses( from, Flat, Radius ) )
+			if ( !shield.IsValid() || !shield.Crosses( from, Flat, Radius, out var at ) )
 				continue;
 
-			shield.Hit();
+			var hitFlat = from + (Flat - from) * at;
+			shield.Hit( geometry.ToPlayWorld( hitFlat ), -Direction );
 			Die( true );
 			return true;
 		}
