@@ -1,7 +1,7 @@
 {
   "Id": "ELECTRIFY",
   "Title": "ELECTRIFY",
-  "Blurb": "Hold a bolt through every body it touches.",
+  "Blurb": "Hold to zap the first body. Ticks hit as hard as a shot.",
   "Icon": "ui/traits/ELECTRIFY-64x64.png",
   "Rarity": "Uncommon",
   "MaxLevel": 3,
@@ -109,32 +109,6 @@
       "WhenMax": 0
     },
     {
-      "Stat": "BeamHit",
-      "Op": "Set",
-      "Growth": "Tiers",
-      "Value": 0,
-      "Bias": 0,
-      "Tiers": {
-        "Level1": 1,
-        "Level2": 2,
-        "Level3": 2,
-        "Level4": 0
-      },
-      "Order": 1500,
-      "Hidden": false,
-      "Passive": false,
-      "ByHook": false,
-      "AlsoFull": false,
-      "Points": false,
-      "Role": null,
-      "UseWhen": false,
-      "WhenStat": "Count",
-      "HasWhenMin": false,
-      "WhenMin": 0,
-      "HasWhenMax": false,
-      "WhenMax": 0
-    },
-    {
       "Stat": "BeamRank",
       "Op": "Set",
       "Growth": "Linear",
@@ -160,7 +134,7 @@
   "Cap": 3,
   "IsSkill": false,
   "ShownTitle": "ELECTRIFY",
-  "ShownBlurb": "Hold a bolt through every body it touches.",
+  "ShownBlurb": "Hold to zap the first body. Ticks hit as hard as a shot.",
   "IconPath": "ui/traits/ELECTRIFY-64x64.png",
   "__references": [],
   "__version": 0

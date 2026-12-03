@@ -336,7 +336,7 @@ public static class StatSheet
 
 	static string FlagText( GunFlag flag ) => flag switch
 	{
-		GunFlag.Beam => "Hold a bolt through every body it touches",
+		GunFlag.Beam => "Hold to zap the first body. Ticks hit as hard as a shot",
 		GunFlag.RampPierce => "+1 damage per body already pierced",
 		GunFlag.Bite => "+1 damage on a body this burst already hit",
 		GunFlag.PerPelletSplash => "Splash per pellet",
@@ -411,7 +411,9 @@ public static class StatSheet
 			AddText( rows, "Phase", Flag( now.Ghost ), Flag( next.Ghost ), preview );
 		if ( now.Beam || next.Beam )
 		{
-			AddInt( rows, "Bolt Dmg", now.BeamHit, next.BeamHit, preview, true, true );
+			var boltNow = now.Beam || next.Beam ? now.Damage : now.BeamHit;
+			var boltNext = now.Beam || next.Beam ? next.Damage : next.BeamHit;
+			AddInt( rows, "Bolt Dmg", boltNow, boltNext, preview, true, true );
 			AddInt( rows, "Ticks", now.BeamTicks, next.BeamTicks, preview, true, true );
 			AddFloat( rows, "Bolt Tick", now.BeamTick, next.BeamTick, preview, false, "s", true );
 		}

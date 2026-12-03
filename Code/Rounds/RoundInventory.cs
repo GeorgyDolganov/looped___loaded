@@ -547,7 +547,7 @@ public sealed class RoundInventory : Component
 			Runner.PlayShoot();
 	}
 
-	static int PelletShare( int total, int index, int count )
+	public static int PelletShare( int total, int index, int count )
 	{
 		if ( count <= 1 )
 			return Math.Max( 1, total );

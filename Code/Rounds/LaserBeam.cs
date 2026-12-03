@@ -113,6 +113,7 @@ public sealed class LaserBeam : Component
 		var budget = range;
 		var bouncesLeft = Math.Max( 0, recipe.Bounces );
 		var ricochets = 0;
+		var pierceLeft = Math.Max( 0, recipe.Pierce );
 		var arcRico = 0;
 		Enemy skipBody = null;
 
@@ -157,6 +158,15 @@ public sealed class LaserBeam : Component
 				line.Add( contact );
 				arcRico = ricochets;
 				depth++;
+				if ( pierceLeft <= 0 )
+				{
+					stopped = true;
+					stop = contact;
+					end = contact.At;
+					break;
+				}
+
+				pierceLeft--;
 			}
 
 			if ( (end - pos).Length < 1f && hop > 0 )
@@ -167,7 +177,8 @@ public sealed class LaserBeam : Component
 				break;
 
 			Join( main, path );
-			Graze( bolt, path, hurt, line, ricochets, hop, dir );
+			if ( !stopped )
+				Graze( bolt, path, hurt, line, ricochets, hop, dir, ref pierceLeft );
 
 			if ( stopped )
 			{
@@ -341,7 +352,7 @@ public sealed class LaserBeam : Component
 		} );
 	}
 
-	void Graze( int bolt, List<Vector2> path, HashSet<Enemy> hurt, List<Contact> line, int ricochets, int hop, Vector2 incoming )
+	void Graze( int bolt, List<Vector2> path, HashSet<Enemy> hurt, List<Contact> line, int ricochets, int hop, Vector2 incoming, ref int pierceLeft )
 	{
 		if ( path is null || path.Count < 2 || !loop.IsValid() )
 			return;
@@ -381,6 +392,13 @@ public sealed class LaserBeam : Component
 				}
 
 				line.Add( contact );
+				if ( pierceLeft <= 0 )
+				{
+					cut = true;
+					break;
+				}
+
+				pierceLeft--;
 			}
 
 			if ( cut )
@@ -393,7 +411,7 @@ public sealed class LaserBeam : Component
 		if ( ticksLeft <= 0 || RealTime.Now < nextTick )
 			return;
 
-		var hit = Math.Max( 1, recipe.BeamHit ) + Math.Max( 0, recipe.Damage - 1 );
+		var count = Math.Max( 1, recipe.Count );
 		var shielded = new Dictionary<int, int>();
 		var cracked = new HashSet<(int Bolt, Enemy Body)>();
 		var zaps = new Dictionary<Enemy, Zap>();
@@ -419,7 +437,10 @@ public sealed class LaserBeam : Component
 			if ( PlateBlocks( enemy, incoming, latch.Ricochets, latch.At ) )
 			{
 				if ( cracked.Add( (latch.Bolt, enemy) ) )
-					enemy.SoakPlate( hit, loop.Geometry.ToPlayWorld( latch.At ), -incoming );
+				{
+					var chip = RoundInventory.PelletShare( Math.Max( 1, recipe.Damage ), latch.Bolt, count );
+					enemy.SoakPlate( chip, loop.Geometry.ToPlayWorld( latch.At ), -incoming );
+				}
 
 				shielded[latch.Bolt] = latch.Segment;
 				continue;
@@ -454,7 +475,7 @@ public sealed class LaserBeam : Component
 				continue;
 
 			sear.TryGetValue( enemy, out var prior );
-			var damage = hit + (bolts - 1) * Math.Max( 1, hit / 2 );
+			var damage = RoundInventory.PelletShare( Math.Max( 1, recipe.Damage ), Lowest( zap.Bolts ), count );
 			if ( recipe.BeamSear && prior > 0 )
 				damage += 1;
 			if ( recipe.RampPierce )
@@ -704,6 +725,18 @@ public sealed class LaserBeam : Component
 		}
 
 		return enemy.IsValid() ? at : to;
+	}
+
+	static int Lowest( HashSet<int> bolts )
+	{
+		var index = int.MaxValue;
+		foreach ( var bolt in bolts )
+		{
+			if ( bolt < index )
+				index = bolt;
+		}
+
+		return index == int.MaxValue ? 0 : index;
 	}
 
 	sealed class Zap

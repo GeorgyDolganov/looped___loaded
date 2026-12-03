@@ -118,7 +118,6 @@ public static class TrinketParity
 	static readonly Tier4 WarheadSpeed = new( 0.78f, 0.68f, 0.58f );
 	static readonly Tier4 ElectrifyTick = new( 0.36f, 0.32f, 0.24f );
 	static readonly Tier4 ElectrifyTicks = new( 4f, 4f, 5f );
-	static readonly Tier4 ElectrifyHit = new( 1f, 2f, 2f );
 	static readonly Tier4 RushSpeed = new( 1.2f, 1.4f, 1.65f );
 	static readonly Tier4 ReturnSpeed = new( 1.35f, 1.7f, 2.15f );
 	static readonly Tier4 DodgeChance = new( 0.1f, 0.2f, 0.32f );
@@ -433,7 +432,7 @@ public static class TrinketParity
 			BeamPad = t.LashPad,
 			BeamPerSecond = t.LashPerSecond,
 			BeamMaxHold = t.LashMaxHold,
-			BeamHit = electrify > 0 ? Math.Max( 1, (int)ElectrifyHit.At( electrify ) ) : 0,
+			BeamHit = 0,
 			BeamTick = beamTick,
 			BeamTicks = beamTicks,
 			BeamRange = t.LashRange,
