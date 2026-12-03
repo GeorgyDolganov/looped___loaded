@@ -336,7 +336,7 @@ public static class StatSheet
 
 	static string FlagText( GunFlag flag ) => flag switch
 	{
-		GunFlag.Beam => "Hold to fire lightning",
+		GunFlag.Beam => "Hold a bolt through every body it touches",
 		GunFlag.RampPierce => "+1 damage per body already pierced",
 		GunFlag.Bite => "+1 damage on a body this burst already hit",
 		GunFlag.PerPelletSplash => "Splash per pellet",
