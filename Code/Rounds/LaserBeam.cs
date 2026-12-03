@@ -12,9 +12,11 @@ public sealed class LaserBeam : Component
 	readonly List<PolyLine> lines = new();
 	readonly List<(Vector2 A, Vector2 B)> rays = new();
 	readonly List<Latch> latches = new();
-	readonly Dictionary<(int Bolt, Enemy Body), int> sear = new();
+	readonly List<Contact> graze = new();
+	readonly Dictionary<Enemy, int> sear = new();
 	int ticksLeft;
 	int tickBudget;
+	int shape = 1;
 	float nextTick;
 	bool steer = true;
 	Vector2 aimDir = Vector2.Right;
@@ -32,7 +34,8 @@ public sealed class LaserBeam : Component
 		recipe = gun;
 		tickBudget = Math.Max( 1, gun.BeamTicks );
 		ticksLeft = tickBudget;
-		nextTick = RealTime.Now + MathF.Max( 0.05f, gun.BeamTick );
+		shape = 1;
+		nextTick = RealTime.Now;
 		steer = true;
 		sear.Clear();
 	}
@@ -77,7 +80,7 @@ public sealed class LaserBeam : Component
 		var count = Math.Max( 1, recipe.Count );
 		var cone = recipe.Cone;
 		var rank = Math.Max( 1, recipe.BeamRank );
-		var seed = (int)(RealTime.Now * (9f + rank * 7f));
+		var seed = shape * 9176 + rank * 13;
 		var bolts = new List<List<Vector2>>();
 		var range = recipe.BeamRange;
 		var width = MathF.Max( 8f, recipe.BeamWidth );
@@ -110,7 +113,6 @@ public sealed class LaserBeam : Component
 		var budget = range;
 		var bouncesLeft = Math.Max( 0, recipe.Bounces );
 		var ricochets = 0;
-		var pierceLeft = Math.Max( 0, recipe.Pierce );
 		var arcRico = 0;
 		Enemy skipBody = null;
 
@@ -141,43 +143,10 @@ public sealed class LaserBeam : Component
 			var depth = 0;
 			foreach ( var contact in hits )
 			{
-			if ( contact.Body.BlocksFrom( dir, null, ricochets > 0, contact.At, recipe.BeamShunt ) )
-			{
-				if ( Locations.IsBoss( contact.Body.Kind ) )
-					loop.NoteArmor();
-
-				latches.Add( new Latch
-				{
-					Body = contact.Body,
-					At = contact.At,
-					Bolt = bolt,
-					Depth = depth,
-					Ricochets = ricochets,
-					Segment = hop,
-					Incoming = dir
-				} );
-				stopped = true;
-				stop = contact;
-				end = contact.At;
-				break;
-			}
-
-				latches.Add( new Latch
-				{
-					Body = contact.Body,
-					At = contact.At,
-					Bolt = bolt,
-					Depth = depth,
-					Ricochets = ricochets,
-					Segment = hop,
-					Incoming = dir
-				} );
-				line.Add( contact );
+				var plate = PlateBlocks( contact.Body, dir, ricochets, contact.At );
+				LatchOnto( bolt, contact.Body, contact.At, depth, ricochets, hop, dir );
 				hurt.Add( contact.Body );
-				arcRico = ricochets;
-				depth++;
-
-				if ( pierceLeft <= 0 )
+				if ( plate )
 				{
 					stopped = true;
 					stop = contact;
@@ -185,7 +154,9 @@ public sealed class LaserBeam : Component
 					break;
 				}
 
-				pierceLeft--;
+				line.Add( contact );
+				arcRico = ricochets;
+				depth++;
 			}
 
 			if ( (end - pos).Length < 1f && hop > 0 )
@@ -196,6 +167,7 @@ public sealed class LaserBeam : Component
 				break;
 
 			Join( main, path );
+			Graze( bolt, path, hurt, line, ricochets, hop, dir );
 
 			if ( stopped )
 			{
@@ -347,15 +319,84 @@ public sealed class LaserBeam : Component
 		return normal;
 	}
 
+	bool PlateBlocks( Enemy body, Vector2 incoming, int ricochets, Vector2 at )
+	{
+		if ( !body.IsValid() || (body.Kind != EnemyKind.Shield && body.Kind != EnemyKind.Shardguard) )
+			return false;
+
+		return body.BlocksFrom( incoming, null, ricochets > 0, at, recipe.BeamShunt );
+	}
+
+	void LatchOnto( int bolt, Enemy body, Vector2 at, int depth, int ricochets, int hop, Vector2 incoming )
+	{
+		latches.Add( new Latch
+		{
+			Body = body,
+			At = at,
+			Bolt = bolt,
+			Depth = depth,
+			Ricochets = ricochets,
+			Segment = hop,
+			Incoming = incoming
+		} );
+	}
+
+	void Graze( int bolt, List<Vector2> path, HashSet<Enemy> hurt, List<Contact> line, int ricochets, int hop, Vector2 incoming )
+	{
+		if ( path is null || path.Count < 2 || !loop.IsValid() )
+			return;
+
+		var width = MathF.Max( 8f, recipe.BeamWidth );
+		for ( var i = 1; i < path.Count; i++ )
+		{
+			var a = path[i - 1];
+			var b = path[i];
+			graze.Clear();
+			foreach ( var candidate in loop.Enemies )
+			{
+				if ( !candidate.IsValid() || !candidate.Alive || hurt.Contains( candidate ) )
+					continue;
+
+				if ( RoundCombat.PointSegment( candidate.Flat, a, b ) > width + candidate.Radius )
+					continue;
+
+				graze.Add( new Contact
+				{
+					Body = candidate,
+					At = candidate.Flat,
+					Dist = ArenaGeometry.Dot( candidate.Flat - a, b - a )
+				} );
+			}
+
+			graze.Sort( ( p, q ) => p.Dist.CompareTo( q.Dist ) );
+			var cut = false;
+			foreach ( var contact in graze )
+			{
+				LatchOnto( bolt, contact.Body, contact.At, 0, ricochets, hop, incoming );
+				hurt.Add( contact.Body );
+				if ( PlateBlocks( contact.Body, incoming, ricochets, contact.At ) )
+				{
+					cut = true;
+					break;
+				}
+
+				line.Add( contact );
+			}
+
+			if ( cut )
+				break;
+		}
+	}
+
 	void Strike()
 	{
 		if ( ticksLeft <= 0 || RealTime.Now < nextTick )
 			return;
 
-		var hit = Math.Max( 1, recipe.BeamHit );
-		var staged = new List<(int Bolt, Enemy Body, int Next)>();
+		var hit = Math.Max( 1, recipe.BeamHit ) + Math.Max( 0, recipe.Damage - 1 );
 		var shielded = new Dictionary<int, int>();
-		var soaked = new HashSet<Enemy>();
+		var cracked = new HashSet<(int Bolt, Enemy Body)>();
+		var zaps = new Dictionary<Enemy, Zap>();
 		Enemy nearest = null;
 		var nearestDist = float.MaxValue;
 		Vector2 nearestAt = default;
@@ -369,53 +410,77 @@ public sealed class LaserBeam : Component
 			if ( shielded.TryGetValue( latch.Bolt, out var blockedSeg ) && blockedSeg == latch.Segment && latch.Depth > 0 )
 				continue;
 
-			if ( soaked.Contains( enemy ) )
-				continue;
-
 			var incoming = latch.Incoming;
 			if ( incoming.LengthSquared < 0.0001f )
 				incoming = aimDir;
 			else
 				incoming = incoming.Normal;
 
-			var key = (latch.Bolt, enemy);
-			sear.TryGetValue( key, out var prior );
-			var damage = hit;
-			if ( recipe.BeamSear && prior > 0 )
-				damage += 1;
-			if ( recipe.RampPierce )
-				damage += latch.Depth;
-			if ( recipe.BounceDamage > 0 && latch.Ricochets > 0 )
-				damage += latch.Ricochets * recipe.BounceDamage;
-
-			if ( enemy.BlocksFrom( incoming, null, latch.Ricochets > 0, latch.At, recipe.BeamShunt ) )
+			if ( PlateBlocks( enemy, incoming, latch.Ricochets, latch.At ) )
 			{
-				if ( Locations.IsBoss( enemy.Kind ) )
-					loop.NoteArmor();
-				soaked.Add( enemy );
-				enemy.SoakPlate( damage, loop.Geometry.ToPlayWorld( latch.At ), -incoming );
+				if ( cracked.Add( (latch.Bolt, enemy) ) )
+					enemy.SoakPlate( hit, loop.Geometry.ToPlayWorld( latch.At ), -incoming );
+
 				shielded[latch.Bolt] = latch.Segment;
 				continue;
 			}
 
-			var dist = (latch.At - origin).Length;
-			if ( dist < nearestDist )
+			if ( !zaps.TryGetValue( enemy, out var zap ) )
 			{
-				nearestDist = dist;
-				nearest = enemy;
-				nearestAt = latch.At;
+				zap = new Zap();
+				zaps[enemy] = zap;
 			}
 
-			enemy.Damage( damage, 0f, 1f );
+			zap.Bolts.Add( latch.Bolt );
+			if ( latch.Depth > zap.Depth )
+				zap.Depth = latch.Depth;
+			if ( latch.Ricochets > zap.Ricochets )
+				zap.Ricochets = latch.Ricochets;
 
-			staged.Add( (latch.Bolt, enemy, prior + 1) );
+			var dist = (latch.At - origin).Length;
+			if ( dist < zap.Dist )
+			{
+				zap.Dist = dist;
+				zap.At = latch.At;
+			}
+		}
+
+		foreach ( var pair in zaps )
+		{
+			var enemy = pair.Key;
+			var zap = pair.Value;
+			var bolts = zap.Bolts.Count;
+			if ( !enemy.IsValid() || !enemy.Alive || bolts <= 0 )
+				continue;
+
+			sear.TryGetValue( enemy, out var prior );
+			var damage = hit + (bolts - 1) * Math.Max( 1, hit / 2 );
+			if ( recipe.BeamSear && prior > 0 )
+				damage += 1;
+			if ( recipe.RampPierce )
+				damage += zap.Depth;
+			if ( recipe.BounceDamage > 0 && zap.Ricochets > 0 )
+				damage += zap.Ricochets * recipe.BounceDamage;
+
+			enemy.Damage( damage, 0f, 1f );
+			zap.Next = prior + 1;
+			if ( zap.Dist < nearestDist )
+			{
+				nearestDist = zap.Dist;
+				nearest = enemy;
+				nearestAt = zap.At;
+			}
 		}
 
 		sear.Clear();
-		foreach ( var step in staged )
-			sear[(step.Bolt, step.Body)] = step.Next;
+		foreach ( var pair in zaps )
+		{
+			if ( pair.Value.Next > 0 )
+				sear[pair.Key] = pair.Value.Next;
+		}
 
 		ticksLeft--;
+		shape++;
 		nextTick = RealTime.Now + MathF.Max( 0.05f, recipe.BeamTick );
 
 		if ( recipe.Splash > 1f && nearest.IsValid() )
@@ -641,6 +706,16 @@ public sealed class LaserBeam : Component
 		return enemy.IsValid() ? at : to;
 	}
 
+	sealed class Zap
+	{
+		public readonly HashSet<int> Bolts = new();
+		public int Depth;
+		public int Ricochets;
+		public float Dist = float.MaxValue;
+		public Vector2 At;
+		public int Next;
+	}
+
 	struct Latch
 	{
 		public Enemy Body;
@@ -666,7 +741,7 @@ public static class LightningPath
 	{
 		rank = Math.Clamp( rank, 1, 3 );
 		var steps = rank <= 1 ? 7 : rank == 2 ? 11 : 15;
-		var amp = rank <= 1 ? 52f : rank == 2 ? 92f : 140f;
+		var amp = rank <= 1 ? 18f : rank == 2 ? 30f : 44f;
 		return Jag( from, to, seed, steps, amp );
 	}
 

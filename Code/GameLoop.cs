@@ -2493,7 +2493,7 @@ public sealed class GameLoop : Component
 				1 => mid,
 				_ => inner
 			};
-			Place( WaveKind( i, count, glass ), offset + relative, radius, hp, 1 );
+			Place( WaveKind( i, count, lap, glass ), offset + relative, radius, hp, 1 );
 		}
 	}
 
@@ -2507,14 +2507,18 @@ public sealed class GameLoop : Component
 	static int WaveSize( int lap )
 	{
 		var last = Math.Max( 2, GameSettings.Run.BossOfferLap );
-		var climb = Climb( lap, last );
-		return 4 + (int)MathF.Round( climb * 6f );
+		var count = 5 + (int)MathF.Round( Climb( lap, last ) * 13f );
+		count = Math.Max( count + 1, (int)MathF.Round( count * 1.15f ) );
+		if ( lap >= 16 )
+			count = Math.Max( count + 1, (int)MathF.Round( count * 1.15f ) );
+
+		return count;
 	}
 
-	static EnemyKind WaveKind( int index, int count, bool glass )
+	static EnemyKind WaveKind( int index, int count, int lap, bool glass )
 	{
 		var basic = glass ? EnemyKind.Splinter : EnemyKind.Chaser;
-		var specials = Math.Max( 0, count - 4 );
+		var specials = (int)MathF.Round( Math.Max( 0, count - 5 ) * 0.6f );
 		for ( var s = 0; s < specials; s++ )
 		{
 			var at = (s * count + count / 2) / specials;
@@ -2535,7 +2539,12 @@ public sealed class GameLoop : Component
 			2 => guard,
 			3 => EnemyKind.Shooter,
 			4 => EnemyKind.Chaser,
-			_ => EnemyKind.Chaser
+			_ => (order % 3) switch
+			{
+				0 => guard,
+				1 => EnemyKind.Shooter,
+				_ => EnemyKind.Chaser
+			}
 		};
 	}
 

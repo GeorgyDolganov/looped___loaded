@@ -116,8 +116,9 @@ public static class TrinketParity
 	static readonly Tier4 DrumBurst = new( 3f, 4f, 6f );
 	static readonly Tier4 WarheadRadius = new( 90f, 126f, 176f );
 	static readonly Tier4 WarheadSpeed = new( 0.78f, 0.68f, 0.58f );
-	static readonly Tier4 ElectrifyTick = new( 0.6f, 0.4f, 0.2f );
-	static readonly Tier4 ElectrifyTicks = new( 4f, 6f, 8f );
+	static readonly Tier4 ElectrifyTick = new( 0.36f, 0.32f, 0.24f );
+	static readonly Tier4 ElectrifyTicks = new( 4f, 4f, 5f );
+	static readonly Tier4 ElectrifyHit = new( 1f, 2f, 2f );
 	static readonly Tier4 RushSpeed = new( 1.2f, 1.4f, 1.65f );
 	static readonly Tier4 ReturnSpeed = new( 1.35f, 1.7f, 2.15f );
 	static readonly Tier4 DodgeChance = new( 0.1f, 0.2f, 0.32f );
@@ -144,7 +145,6 @@ public static class TrinketParity
 	const float RamSpeed = 0.9f;
 	const float BiteSpeed = 0.8f;
 	const float ElectrifyReload = 0.3f;
-	const int ElectrifyHit = 1;
 	const float SearReload = 0.1f;
 	const float ArcTick = 1.15f;
 	const float ShuntTick = 1.25f;
@@ -319,8 +319,6 @@ public static class TrinketParity
 			bounces += (int)RicoBounces.At( rico );
 		if ( slug )
 			bounces += SlugBounce * Math.Max( 0, full - count );
-		if ( electrify > 0 )
-			bounces -= electrify;
 
 		var pierce = bore <= 0 ? 0 : (int)BorePierce.At( bore );
 		if ( slug )
@@ -435,7 +433,7 @@ public static class TrinketParity
 			BeamPad = t.LashPad,
 			BeamPerSecond = t.LashPerSecond,
 			BeamMaxHold = t.LashMaxHold,
-			BeamHit = electrify > 0 ? Math.Max( 1, ElectrifyHit ) : 0,
+			BeamHit = electrify > 0 ? Math.Max( 1, (int)ElectrifyHit.At( electrify ) ) : 0,
 			BeamTick = beamTick,
 			BeamTicks = beamTicks,
 			BeamRange = t.LashRange,

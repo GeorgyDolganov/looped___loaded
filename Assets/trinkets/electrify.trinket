@@ -1,7 +1,7 @@
 {
   "Id": "ELECTRIFY",
   "Title": "ELECTRIFY",
-  "Blurb": "HOLD TO ZAP.",
+  "Blurb": "Hold a bolt through every body it touches.",
   "Icon": "ui/traits/ELECTRIFY-64x64.png",
   "Rarity": "Uncommon",
   "MaxLevel": 3,
@@ -63,9 +63,9 @@
       "Value": 0,
       "Bias": 0,
       "Tiers": {
-        "Level1": 0.6,
-        "Level2": 0.4,
-        "Level3": 0.2,
+        "Level1": 0.36,
+        "Level2": 0.32,
+        "Level3": 0.24,
         "Level4": 0
       },
       "Order": 1500,
@@ -90,8 +90,8 @@
       "Bias": 0,
       "Tiers": {
         "Level1": 4,
-        "Level2": 6,
-        "Level3": 8,
+        "Level2": 4,
+        "Level3": 5,
         "Level4": 0
       },
       "Order": 1500,
@@ -111,10 +111,15 @@
     {
       "Stat": "BeamHit",
       "Op": "Set",
-      "Growth": "Flat",
-      "Value": 1,
+      "Growth": "Tiers",
+      "Value": 0,
       "Bias": 0,
-      "Tiers": null,
+      "Tiers": {
+        "Level1": 1,
+        "Level2": 2,
+        "Level3": 2,
+        "Level4": 0
+      },
       "Order": 1500,
       "Hidden": false,
       "Passive": false,
@@ -149,34 +154,13 @@
       "WhenMin": 0,
       "HasWhenMax": false,
       "WhenMax": 0
-    },
-    {
-      "Stat": "Bounces",
-      "Op": "Add",
-      "Growth": "Linear",
-      "Value": -1,
-      "Bias": 0,
-      "Tiers": null,
-      "Order": 510,
-      "Hidden": false,
-      "Passive": false,
-      "ByHook": false,
-      "AlsoFull": false,
-      "Points": false,
-      "Role": null,
-      "UseWhen": false,
-      "WhenStat": "Count",
-      "HasWhenMin": false,
-      "WhenMin": 0,
-      "HasWhenMax": false,
-      "WhenMax": 0
     }
   ],
   "Notes": [],
   "Cap": 3,
   "IsSkill": false,
   "ShownTitle": "ELECTRIFY",
-  "ShownBlurb": "HOLD TO ZAP.",
+  "ShownBlurb": "Hold a bolt through every body it touches.",
   "IconPath": "ui/traits/ELECTRIFY-64x64.png",
   "__references": [],
   "__version": 0
