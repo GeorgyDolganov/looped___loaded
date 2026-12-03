@@ -230,36 +230,34 @@ public sealed class LensShield : Component
 
 sealed class ShieldShard : Component
 {
+	const float Gravity = 4200f;
+
 	Vector3 velocity;
 	Vector3 spin;
-	Rigidbody body;
 	ModelRenderer mesh;
 	Color tint;
 	float life;
-	bool launched;
+	float groundLift;
 
 	public static void Toss( Scene scene, Vector3 at, Vector2 normal, Model piece )
 	{
 		if ( !scene.IsValid() || !piece.IsValid() )
 			return;
 
-		var kick = new Vector3( normal.x, normal.y, 0.35f );
-		if ( kick.Length < 0.01f )
-			kick = Vector3.Up;
-
 		var go = scene.CreateObject();
 		go.Name = "Shield Shard";
-		go.WorldPosition = at + kick.Normal * 16f;
+		go.WorldPosition = at;
 		go.WorldRotation = Rotation.Identity;
-		go.AddComponent<ShieldShard>().Arm( kick.Normal, piece );
+		go.AddComponent<ShieldShard>().Arm( normal, piece );
 	}
 
-	void Arm( Vector3 kick, Model piece )
+	void Arm( Vector2 normal, Model piece )
 	{
 		tint = Color.White;
-		life = Game.Random.Float( 3.2f, 4.4f );
-		velocity = kick * Game.Random.Float( 160f, 280f ) + Vector3.Up * Game.Random.Float( 40f, 140f );
-		spin = new Vector3( Game.Random.Float( -7f, 7f ), Game.Random.Float( -7f, 7f ), Game.Random.Float( -9f, 9f ) );
+		life = Game.Random.Float( 2.4f, 3.2f );
+		var shove = normal.Length > 0.01f ? normal.Normal * Game.Random.Float( 20f, 70f ) : Vector2.Zero;
+		velocity = new Vector3( shove.x, shove.y, -Game.Random.Float( 280f, 520f ) );
+		spin = new Vector3( Game.Random.Float( -6f, 6f ), Game.Random.Float( -6f, 6f ), Game.Random.Float( -8f, 8f ) );
 
 		mesh = GameObject.AddComponent<ModelRenderer>();
 		mesh.Model = piece;
@@ -267,42 +265,33 @@ sealed class ShieldShard : Component
 		Blocks.NoEnemyShadow( mesh );
 
 		var bounds = piece.Bounds;
-		var box = GameObject.AddComponent<BoxCollider>();
-		box.Center = bounds.Center;
-		box.Scale = bounds.Size.Length > 0.05f ? bounds.Size : new Vector3( 8f, 8f, 8f );
-		box.Friction = 0.8f;
-
-		body = GameObject.AddComponent<Rigidbody>();
-		body.Gravity = true;
-		body.MassOverride = 3f;
-		body.LinearDamping = 0.2f;
-		body.AngularDamping = 0.35f;
-		body.EnableImpactDamage = false;
-	}
-
-	protected override void OnFixedUpdate()
-	{
-		if ( launched )
-			return;
-
-		if ( !body.IsValid() || !body.PhysicsBody.IsValid() )
-			return;
-
-		body.Velocity = velocity;
-		body.AngularVelocity = spin;
-		launched = true;
+		groundLift = MathF.Max( 2f, -bounds.Mins.z );
 	}
 
 	protected override void OnUpdate()
 	{
-		life -= Time.Delta;
+		var dt = Time.Delta;
+		life -= dt;
 		if ( life <= 0f )
 		{
 			GameObject.Destroy();
 			return;
 		}
 
-		var fade = life < 0.55f ? Math.Clamp( life / 0.55f, 0f, 1f ) : 1f;
+		velocity.z -= Gravity * dt;
+		var next = WorldPosition + velocity * dt;
+		if ( next.z < groundLift )
+		{
+			next.z = groundLift;
+			velocity = new Vector3( velocity.x * 0.35f, velocity.y * 0.35f, velocity.z < -160f ? velocity.z * -0.08f : 0f );
+			spin *= 0.3f;
+		}
+
+		WorldPosition = next;
+		if ( spin.Length > 0.05f )
+			WorldRotation *= Rotation.FromAxis( spin.Normal, MathX.RadianToDegree( spin.Length * dt ) );
+
+		var fade = life < 0.45f ? Math.Clamp( life / 0.45f, 0f, 1f ) : 1f;
 		if ( mesh.IsValid() )
 			mesh.Tint = tint.WithAlpha( fade );
 	}
