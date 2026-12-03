@@ -104,12 +104,18 @@ public static class Trinkets
 
 		foreach ( var ex in ExcludesOf( card ) )
 		{
+			if ( LooseWith( card, ex ) )
+				continue;
+
 			if ( loadout.Has( ex ) )
 				return true;
 		}
 
 		foreach ( var owned in loadout.Owned() )
 		{
+			if ( LooseWith( owned.Key, card ) )
+				continue;
+
 			foreach ( var ex in Live( owned.Key.Excludes ) )
 			{
 				if ( ex == card || ex.Id == card.Id )
@@ -213,6 +219,15 @@ public static class Trinkets
 		return string.Join( "\n", lines );
 	}
 
+	public static bool LooseWith( TrinketDef a, TrinketDef b )
+	{
+		if ( a is null || b is null )
+			return false;
+
+		var mate = a.Id == "ELECTRIFY" ? b.Id : b.Id == "ELECTRIFY" ? a.Id : null;
+		return mate is "GHOST" or "BULK" or "FETCH";
+	}
+
 	public static void Refresh() => ready = null;
 
 	public static int CatalogStamp()
@@ -236,10 +251,18 @@ public static class Trinkets
 		return hash;
 	}
 
+	const int LooseRules = 1;
+	static int looseRules;
 	static Index ready;
 
 	static Index Ensure()
 	{
+		if ( looseRules != LooseRules )
+		{
+			looseRules = LooseRules;
+			ready = null;
+		}
+
 		if ( ready is not null && ready.every.Count > 0 )
 			return ready;
 
@@ -319,6 +342,9 @@ public static class Trinkets
 
 			foreach ( var ex in Live( card.Excludes ) )
 			{
+				if ( LooseWith( card, ex ) )
+					continue;
+
 				Link( index.excludeSets, card, ex );
 				Link( index.excludeSets, ex, card );
 			}

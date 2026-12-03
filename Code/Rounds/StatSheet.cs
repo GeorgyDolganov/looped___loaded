@@ -411,6 +411,7 @@ public static class StatSheet
 			AddText( rows, "Phase", Flag( now.Ghost ), Flag( next.Ghost ), preview );
 		if ( now.Beam || next.Beam )
 		{
+			AddFloat( rows, "Beam Width", now.BeamWidth, next.BeamWidth, preview, true );
 			var boltNow = now.Beam || next.Beam ? now.Damage : now.BeamHit;
 			var boltNext = now.Beam || next.Beam ? next.Damage : next.BeamHit;
 			AddInt( rows, "Bolt Dmg", boltNow, boltNext, preview, true, true );

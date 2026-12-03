@@ -20,18 +20,6 @@
     {
       "Id": "037a3659-8244-423a-b7d8-c134cacde4b8",
       "Path": "trinkets/drum.trinket"
-    },
-    {
-      "Id": "f7aadfc7-0b96-43e8-a021-42ecf5387a76",
-      "Path": "trinkets/fetch.trinket"
-    },
-    {
-      "Id": "2ae91674-2b89-4176-acdd-013908e5810f",
-      "Path": "trinkets/ghost.trinket"
-    },
-    {
-      "Id": "9b188c34-2c7e-4f55-a3e0-a605bad66a9d",
-      "Path": "trinkets/bulk.trinket"
     }
   ],
   "Mods": [
@@ -137,5 +125,5 @@
   "ShownBlurb": "Hold to zap the first body. Ticks hit as hard as a shot.",
   "IconPath": "ui/traits/ELECTRIFY-64x64.png",
   "__references": [],
-  "__version": 0
+  "__version": 1
 }

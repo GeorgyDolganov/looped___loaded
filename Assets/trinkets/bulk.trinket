@@ -5,7 +5,7 @@
   "MaxLevel": 3,
   "Sort": 7,
   "Icon": "ui/traits/BULK-64x64.png",
-  "Blurb": "Rounds get huge.",
+  "Blurb": "Rounds get huge. Bolts get wider.",
   "Mods": [
     {
       "Stat": "Radius",
@@ -17,8 +17,25 @@
         "Level2": 4,
         "Level3": 7
       }
+    },
+    {
+      "Stat": "BeamWidth",
+      "Op": "Mul",
+      "Growth": "Tiers",
+      "Order": 1160,
+      "Tiers": {
+        "Level1": 2,
+        "Level2": 4,
+        "Level3": 7
+      },
+      "UseWhen": true,
+      "WhenStat": "BeamRank",
+      "HasWhenMin": true,
+      "WhenMin": 1
     }
   ],
+  "Excludes": [],
+  "Notes": [],
   "__references": [],
-  "__version": 0
+  "__version": 1
 }

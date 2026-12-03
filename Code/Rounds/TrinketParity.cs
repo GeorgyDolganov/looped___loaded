@@ -39,6 +39,7 @@ public static class TrinketParity
 		fails += Run( Levels( ("BULK", 1) ), 0, ref shown );
 		fails += Run( Levels( ("BULK", 3) ), 0, ref shown );
 		fails += Run( Levels( ("SLUG", 1), ("BULK", 3) ), 0, ref shown );
+		fails += Run( Levels( ("ELECTRIFY", 2), ("BULK", 3), ("GHOST", 1) ), 0, ref shown );
 		fails += Run( new Dictionary<string, int>(), 4, ref shown );
 
 		var all = new Dictionary<string, int>();
@@ -390,6 +391,8 @@ public static class TrinketParity
 		}
 
 		var width = t.LashWidth;
+		if ( bulk > 0 && electrify > 0 )
+			width *= BulkRadius.At( bulk );
 
 		var beam = electrify > 0;
 		var auto = drum > 0 && electrify <= 0;
@@ -456,17 +459,13 @@ public static class TrinketParity
 			return true;
 		if ( (id is "CASSETTE" or "BLOOM" or "IGNORANCE") && !owned.Contains( "WARHEAD" ) )
 			return true;
-		if ( id == "ELECTRIFY" && (owned.Contains( "DRUM" ) || owned.Contains( "FETCH" ) || owned.Contains( "GHOST" ) || owned.Contains( "BULK" )) )
+		if ( id == "ELECTRIFY" && owned.Contains( "DRUM" ) )
 			return true;
 		if ( id == "DRUM" && owned.Contains( "ELECTRIFY" ) )
 			return true;
-		if ( id == "FETCH" && (owned.Contains( "ELECTRIFY" ) || owned.Contains( "RETURN" )) )
+		if ( id == "FETCH" && owned.Contains( "RETURN" ) )
 			return true;
 		if ( id == "RETURN" && owned.Contains( "FETCH" ) )
-			return true;
-		if ( id == "GHOST" && owned.Contains( "ELECTRIFY" ) )
-			return true;
-		if ( id == "BULK" && owned.Contains( "ELECTRIFY" ) )
 			return true;
 		if ( id == "FRENZY" && !owned.Contains( "DRUM" ) )
 			return true;

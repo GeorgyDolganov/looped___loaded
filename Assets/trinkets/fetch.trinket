@@ -18,10 +18,6 @@
   "Requires": [],
   "Excludes": [
     {
-      "Id": "82644fab-c3f5-4d5a-8c08-0be9d1984af5",
-      "Path": "trinkets/electrify.trinket"
-    },
-    {
       "Id": "c411b170-5c85-4613-848a-4f09403c2e09",
       "Path": "trinkets/return.trinket"
     }
@@ -51,7 +47,7 @@
   ],
   "Notes": [
     {
-      "Text": "Locks out ELECTRIFY, RETURN",
+      "Text": "Locks out RETURN",
       "Sign": -1,
       "Mixed": false,
       "Top": false,

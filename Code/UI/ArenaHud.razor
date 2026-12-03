@@ -1822,15 +1822,24 @@
 		{
 			foreach ( var note in trait.Notes )
 			{
-				if ( note is not null && note.Text is { Length: > 0 } text && text.StartsWith( "Locks out" ) )
-					return text;
+				if ( note is null || note.Text is not { Length: > 0 } text || !text.StartsWith( "Locks out" ) )
+					continue;
+
+				if ( trait.Id is "GHOST" or "BULK" or "FETCH" )
+				{
+					text = text.Replace( "ELECTRIFY, ", "" ).Replace( ", ELECTRIFY", "" );
+					if ( text.Contains( "ELECTRIFY" ) || text.Trim() == "Locks out" )
+						continue;
+				}
+
+				return text;
 			}
 		}
 
 		var names = new List<string>();
 		void Add( TrinketDef ex )
 		{
-			if ( ex is null )
+			if ( ex is null || Trinkets.LooseWith( trait, ex ) )
 				return;
 
 			var name = ex.ShownTitle;

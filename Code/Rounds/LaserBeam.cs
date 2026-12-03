@@ -123,10 +123,38 @@ public sealed class LaserBeam : Component
 			skipBody = null;
 			var end = pos + dir * budget;
 			var wall = default( ArenaHit );
-			var wallHit = geometry is not null && geometry.TraceRay( pos, dir, budget, out wall );
-			var span = wallHit ? wall.Distance : budget;
-			if ( wallHit )
-				end = wall.Position;
+			var wallHit = false;
+			var span = budget;
+			if ( geometry is not null )
+			{
+				var cursor = pos;
+				var remain = budget;
+				var slipped = 0;
+				while ( remain > 1f && slipped < 8 )
+				{
+					if ( !geometry.TraceRay( cursor, dir, remain, out wall ) )
+					{
+						end = pos + dir * budget;
+						span = budget;
+						wallHit = false;
+						break;
+					}
+
+					if ( recipe.Ghost && ArenaGeometry.Obstacle( wall.Kind ) )
+					{
+						var pass = MathF.Min( remain, MathF.Max( 2f, wall.Distance + 2f ) );
+						cursor += dir * pass;
+						remain -= pass;
+						slipped++;
+						continue;
+					}
+
+					wallHit = true;
+					span = MathF.Max( 0f, ArenaGeometry.Dot( wall.Position - pos, dir ) );
+					end = wall.Position;
+					break;
+				}
+			}
 
 			var shield = LensShield.Nearest( loop, pos, pos + dir * span, width * 0.5f, out var shieldAt );
 			if ( shield is not null )
@@ -609,7 +637,8 @@ public sealed class LaserBeam : Component
 		var hue = Color.Lerp( ChargeFull, ChargeEmpty, charge );
 		var core = hue * pulse;
 		var glow = hue * (0.15f + pulse * 0.85f);
-		var width = (rank >= 3 ? 9f : rank >= 2 ? 7f : 5f) * (0.45f + wave);
+		var girth = MathF.Max( 1f, recipe.BeamWidth / 8f );
+		var width = (rank >= 3 ? 9f : rank >= 2 ? 7f : 5f) * (0.45f + wave) * girth;
 
 		while ( lines.Count < bolts.Count )
 		{
@@ -640,7 +669,7 @@ public sealed class LaserBeam : Component
 			lines[i].HeadTint = core;
 			lines[i].TailTint = glow;
 			lines[i].HeadWidth = width;
-			lines[i].TailWidth = (rank >= 2 ? 3f : 2.2f) * (0.45f + wave);
+			lines[i].TailWidth = (rank >= 2 ? 3f : 2.2f) * (0.45f + wave) * girth;
 			lines[i].Apply();
 			lines[i].SetPoints( world );
 		}
