@@ -193,26 +193,79 @@ sealed class ShieldBreak
 
 	void TossPatch( List<int> triangles, Vector2 away, Scene scene )
 	{
-		var origin = Vector3.Zero;
-		var corners = 0;
-		foreach ( var tri in triangles )
+		foreach ( var cluster in Split( triangles ) )
 		{
-			for ( var corner = 0; corner < 3; corner++ )
+			var origin = Vector3.Zero;
+			var corners = 0;
+			foreach ( var tri in cluster )
 			{
-				origin += ToWorld( sourceVerts[sourceIndices[tri * 3 + corner]].Position );
-				corners++;
+				for ( var corner = 0; corner < 3; corner++ )
+				{
+					origin += ToWorld( sourceVerts[sourceIndices[tri * 3 + corner]].Position );
+					corners++;
+				}
 			}
+
+			if ( corners == 0 )
+				continue;
+
+			origin /= corners;
+			var piece = BuildMesh( cluster, origin, true );
+			if ( !piece.IsValid() )
+				continue;
+
+			ShieldShard.Toss( scene, origin, away, piece );
+		}
+	}
+
+	List<List<int>> Split( List<int> triangles )
+	{
+		var clusters = new List<List<int>>();
+		if ( triangles.Count == 0 )
+			return clusters;
+
+		var pool = new HashSet<int>( triangles );
+		var pieces = Math.Clamp( triangles.Count / 10, 6, 18 );
+		var budget = Math.Max( 4, triangles.Count / pieces );
+		while ( pool.Count > 0 )
+		{
+			var skip = Game.Random.Int( 0, pool.Count - 1 );
+			var seed = -1;
+			foreach ( var tri in pool )
+			{
+				if ( skip-- > 0 )
+					continue;
+
+				seed = tri;
+				break;
+			}
+
+			if ( seed < 0 )
+				break;
+
+			var size = Math.Min( pool.Count, budget + Game.Random.Int( 0, Math.Max( 1, budget / 2 ) ) );
+			var cluster = new List<int>();
+			var queue = new Queue<int>();
+			queue.Enqueue( seed );
+			while ( queue.Count > 0 && cluster.Count < size )
+			{
+				var tri = queue.Dequeue();
+				if ( !pool.Remove( tri ) )
+					continue;
+
+				cluster.Add( tri );
+				foreach ( var next in neighbors[tri] )
+				{
+					if ( pool.Contains( next ) )
+						queue.Enqueue( next );
+				}
+			}
+
+			if ( cluster.Count > 0 )
+				clusters.Add( cluster );
 		}
 
-		if ( corners == 0 )
-			return;
-
-		origin /= corners;
-		var piece = BuildMesh( triangles, origin, true );
-		if ( !piece.IsValid() )
-			return;
-
-		ShieldShard.Toss( scene, origin, away, piece );
+		return clusters;
 	}
 
 	void RebuildShield( BoxCollider hull )
