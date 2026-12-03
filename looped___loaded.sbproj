@@ -23,6 +23,11 @@
     "RecommendedMinPlayers": 1,
     "RecommendedMaxPlayers": 1,
     "Coop": false,
-    "Versus": false
+    "Versus": false,
+    "WorkshopTags": [
+      "Action",
+      "Shooter"
+    ],
+    "WorkshopId": 3850008471
   }
 }
