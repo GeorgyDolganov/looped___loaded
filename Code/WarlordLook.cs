@@ -3,6 +3,7 @@ namespace LoopedLoaded;
 public static class WarlordLook
 {
 	public const string ModelPath = "models/warlord.vmdl";
+	public const string IdleSequence = "cheer";
 	const string OverlayName = "Warlord Overlay";
 
 	static readonly string[] UpperBones =
@@ -31,7 +32,7 @@ public static class WarlordLook
 		go.LocalScale = Vector3.One * scale;
 		go.LocalPosition = Vector3.Up * ( -bounds.Mins.z * scale );
 
-		return Make( go, model, "rest", true );
+		return Make( go, model, IdleSequence, true );
 	}
 
 	static SkinnedModelRenderer Make( GameObject go, Model model, string sequence, bool looping )
@@ -82,7 +83,7 @@ public static class WarlordLook
 		go.Name = OverlayName;
 		go.Parent = skin.GameObject.Parent;
 		go.WorldTransform = skin.WorldTransform;
-		overlay = Make( go, skin.Model, "rest", false );
+		overlay = Make( go, skin.Model, IdleSequence, false );
 		Hide( overlay );
 		return overlay;
 	}
@@ -195,7 +196,7 @@ public static class WarlordLook
 	static string Locomotion( string current, Vector3 velocity, Vector3 look )
 	{
 		if ( velocity.Length <= 40f )
-			return "rest";
+			return IdleSequence;
 
 		look.z = 0f;
 		velocity.z = 0f;

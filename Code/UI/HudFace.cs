@@ -104,7 +104,7 @@ public sealed class HudFace : ScenePanel
 		portrait = body.AddComponent<SkinnedModelRenderer>();
 		portrait.Model = model;
 		portrait.UseAnimGraph = false;
-		portrait.Sequence.Name = "rest";
+		portrait.Sequence.Name = WarlordLook.IdleSequence;
 		portrait.Sequence.Looping = true;
 
 		RenderScene = scene;

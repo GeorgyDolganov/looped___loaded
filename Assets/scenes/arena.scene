@@ -179,7 +179,7 @@
           "__guid": "9f2c4d10-3a51-4e88-9b7c-51d3a7e10005",
           "__enabled": true,
           "Flags": 0,
-          "BackgroundColor": "0.15,0.16,0.18,1",
+          "BackgroundColor": "0,0,0,1",
           "ClearFlags": "All",
           "DisableAntiAliasing": false,
           "EnablePostProcessing": true,
@@ -724,6 +724,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -790,6 +791,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -856,6 +858,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -922,6 +925,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -988,6 +992,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -1054,6 +1059,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -1120,6 +1126,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -1186,6 +1193,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -1252,6 +1260,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -1318,6 +1327,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -1384,6 +1394,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -1450,6 +1461,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -1516,6 +1528,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -1582,6 +1595,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -1648,6 +1662,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -1714,6 +1729,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -1780,6 +1796,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -1846,6 +1863,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -1912,6 +1930,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -1978,6 +1997,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -2044,6 +2064,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -2110,6 +2131,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -2176,6 +2198,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -2242,6 +2265,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -2308,6 +2332,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -2374,6 +2399,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -2440,6 +2466,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -2506,6 +2533,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -2572,6 +2600,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -2638,6 +2667,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -2704,6 +2734,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -2770,6 +2801,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -2932,6 +2964,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -2998,6 +3031,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -3064,6 +3098,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -3130,6 +3165,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -3196,6 +3232,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -3262,6 +3299,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -3328,6 +3366,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -3394,6 +3433,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -3460,6 +3500,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -3526,6 +3567,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -3592,6 +3634,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -3658,6 +3701,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -3724,6 +3768,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -3790,6 +3835,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -3856,6 +3902,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -3922,6 +3969,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -3988,6 +4036,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -4054,6 +4103,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -4120,6 +4170,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -4186,6 +4237,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -4252,6 +4304,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -4318,6 +4371,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -4384,6 +4438,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -4450,6 +4505,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -4516,6 +4572,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -4582,6 +4639,7 @@
                   "Flags": 0,
                   "BodyGroups": 18446744073709551615,
                   "CreateAttachments": false,
+                  "LightmapOffset": null,
                   "LodOverride": null,
                   "MaterialGroup": null,
                   "MaterialOverride": {
@@ -4651,6 +4709,7 @@
                       "Flags": 0,
                       "BodyGroups": 18446744073709551615,
                       "CreateAttachments": false,
+                      "LightmapOffset": null,
                       "LodOverride": null,
                       "MaterialGroup": null,
                       "MaterialOverride": {
@@ -4703,6 +4762,7 @@
                       "Flags": 0,
                       "BodyGroups": 18446744073709551615,
                       "CreateAttachments": false,
+                      "LightmapOffset": null,
                       "LodOverride": null,
                       "MaterialGroup": null,
                       "MaterialOverride": {
@@ -4786,6 +4846,7 @@
           "Flags": 0,
           "BodyGroups": 18446744073709551615,
           "CreateAttachments": false,
+          "LightmapOffset": null,
           "LodOverride": null,
           "MaterialGroup": null,
           "MaterialOverride": null,
@@ -6765,6 +6826,7 @@
           "Flags": 0,
           "BodyGroups": 18446744073709551615,
           "CreateAttachments": false,
+          "LightmapOffset": null,
           "LodOverride": null,
           "MaterialGroup": null,
           "MaterialOverride": null,

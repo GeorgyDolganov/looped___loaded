@@ -308,6 +308,14 @@ public sealed class RingRunner : Component
 		if ( aim.IsValid() )
 			look = new Vector3( aim.Direction.x, aim.Direction.y, 0f );
 
+		if ( Loop.IsValid() && Loop.InMenu && Scene.Camera.IsValid() )
+		{
+			var down = -Scene.Camera.WorldRotation.Up;
+			down.z = 0f;
+			if ( down.Length > 0.01f )
+				look = down.Normal;
+		}
+
 		warlordVelocity = vel;
 		warlordLook = look;
 		WarlordLook.Drive( warlord, vel, look );
