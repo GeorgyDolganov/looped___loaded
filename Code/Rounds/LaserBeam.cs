@@ -166,6 +166,16 @@ public sealed class LaserBeam : Component
 				wallHit = false;
 			}
 
+			// A path block stops the beam. The beam always deals damage, so the cube breaks.
+			var block = PathBlock.Nearest( loop, pos, pos + dir * span, width * 0.5f, out var blockAt );
+			if ( block is not null )
+			{
+				block.Break();
+				span = blockAt;
+				end = pos + dir * span;
+				wallHit = false;
+			}
+
 			var hits = Straight( pos, dir, span, width, hurt, skip );
 			var stopped = false;
 			var stop = default( Contact );

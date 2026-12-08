@@ -9,7 +9,8 @@ public enum EnemyKind
 	Splinter,
 	Glimmer,
 	Shardguard,
-	Lens
+	Lens,
+	Blocker
 }
 
 public sealed class Enemy : Component
@@ -32,6 +33,9 @@ public sealed class Enemy : Component
 	static readonly Color GlimmerTint = new Color( 0.62f, 0.95f, 0.9f );
 	static readonly Color ShardguardTint = new Color( 0.75f, 0.9f, 1f );
 	static readonly Color LensTint = new Color( 0.55f, 0.85f, 0.95f );
+	static readonly Color BlockerTint = new Color( 0.2f, 0.35f, 0.95f );
+	// Later cubes sit twice as far apart as one dash plus the cube, so a dash from one never reaches the next.
+	const float BlockerGapScale = 2f;
 	static readonly Color GlassCrackPlate = new Color( 0.94f, 0.98f, 1f );
 	static readonly Color HurtTint = new Color( 1f, 0.9f, 0.6f );
 	static readonly Color BarBack = new Color( 0.07f, 0.055f, 0.042f );
@@ -88,6 +92,17 @@ public sealed class Enemy : Component
 	float plateHitAt = -99f;
 	Vector2 shootFlank;
 	float flankUntil;
+
+	// Blocker: the lane mark it is walking to, and the furthest mark it has already claimed.
+	// LastMark only moves forward, so a destroyed cube is never refilled behind it.
+	bool planned;
+	bool settled;
+	bool holding;
+	float holdSign;
+	bool hasLastMark;
+	float plantMark;
+	float lastMark;
+	PathBlock planted;
 	Vector2 lastImpulse = Vector2.Right;
 	readonly EnemyDrive drive = new();
 	int markSlot;
@@ -106,6 +121,7 @@ public sealed class Enemy : Component
 		EnemyKind.Glimmer => GlimmerTint,
 		EnemyKind.Shardguard => ShardguardTint,
 		EnemyKind.Lens => LensTint,
+		EnemyKind.Blocker => BlockerTint,
 		_ => ChaserTint
 	};
 
@@ -142,6 +158,14 @@ public sealed class Enemy : Component
 		plateHitAt = -99f;
 		shootFlank = Vector2.Zero;
 		flankUntil = 0f;
+		planned = false;
+		settled = false;
+		holding = false;
+		holdSign = 1f;
+		hasLastMark = false;
+		plantMark = 0f;
+		lastMark = 0f;
+		planted = null;
 		Radius = kind switch
 		{
 			EnemyKind.Core => Arena.IsValid() ? Arena.Geometry.CoreRadius : 230f,
@@ -410,6 +434,20 @@ public sealed class Enemy : Component
 	void Die()
 	{
 		Alive = false;
+
+		// Cubes already planted outlive their owner; a cube not yet planted is simply never made.
+		if ( Loop.IsValid() )
+		{
+			foreach ( var block in Loop.PathBlocks )
+			{
+				if ( block.IsValid() && block.Owner == this )
+					block.Owner = null;
+			}
+		}
+
+		planted = null;
+		planned = false;
+		holding = false;
 		if ( stunFx.IsValid() )
 		{
 			stunFx.GameObject.Destroy();
@@ -616,6 +654,9 @@ public sealed class Enemy : Component
 				case EnemyKind.Shooter:
 					MoveShooter( scale, inner );
 					break;
+				case EnemyKind.Blocker:
+					MoveBlocker( scale, inner, track );
+					break;
 			}
 		}
 
@@ -738,6 +779,307 @@ public sealed class Enemy : Component
 			return nearSees ? near : far;
 
 		return near;
+	}
+
+	// Blocker: never chases. It walks to a mark on the lap the runner has not covered, plants a cube on the lane,
+	// then immediately takes the next mark further clockwise. When nothing fits before the finish, it keeps
+	// walking on the far side of the disk, away from the runner. Contact only happens when the player drives into it.
+	void MoveBlocker( float scale, float inner, float track )
+	{
+		var runner = Loop.Runner;
+		var geo = Arena.Geometry;
+		var plant = GameSettings.Enemies.Plant;
+		var speed = MathF.Max( 20f, GameSettings.Enemies.Of( Kind ).SeekSpeed * Pressure * scale );
+		var reach = runner.PlayerRadius;
+		var standRadius = Math.Clamp( geo.TrackRadius - plant.HoldDistance, inner, track );
+
+		if ( planned && Overran( runner, plant, reach ) )
+			planned = false;
+
+		if ( !planned && !holding )
+		{
+			planned = TryPlan( runner, geo, plant, reach, inner, track );
+			// Before the first cube, walk out to the approach ring and try again.
+			// After a cube, or once this lap has no mark left, hold.
+			if ( !planned && (hasLastMark || !RoomAhead( runner, plant, reach ) || AtRadius( standRadius )) )
+				BeginHold();
+		}
+
+		if ( planned )
+		{
+			settled = false;
+			var goal = ApproachAt( runner, plantMark, standRadius );
+			Seek( goal, speed, inner, track );
+			if ( (Flat - goal).Length <= plant.ArriveReach )
+				PlaceOrRetarget( runner, geo, plant, speed, reach, inner, track, standRadius );
+		}
+
+		if ( holding )
+			KeepAway( runner, Math.Clamp( standRadius - plant.RetreatDistance, inner, track ), speed, inner, track );
+		else if ( !planned )
+			Rest( standRadius, speed, inner, track );
+
+		KeepClear( runner, plant );
+	}
+
+	bool Overran( RingRunner runner, BlockerStats plant, float reach )
+		=> plantMark - PathBlock.Along * 0.5f - reach - runner.TravelledArc < plant.MinAhead;
+
+	void BeginHold()
+	{
+		if ( !holding && Loop.Runner.IsValid() )
+		{
+			var away = ArenaGeometry.ToAngle( Loop.Runner.Flat ) + MathF.PI;
+			holdSign = WrapAngle( away - ArenaGeometry.ToAngle( Flat ) ) >= 0f ? 1f : -1f;
+		}
+
+		holding = true;
+		planned = false;
+		settled = false;
+	}
+
+	// After the last cube, stay on the inner ring opposite the runner and keep walking.
+	// The goal stays a step ahead, so he never arrives and freezes.
+	void KeepAway( RingRunner runner, float radius, float speed, float inner, float track )
+	{
+		var mine = ArenaGeometry.ToAngle( Flat );
+		var away = ArenaGeometry.ToAngle( runner.Flat ) + MathF.PI;
+		var delta = WrapAngle( away - mine );
+		var step = MathF.Abs( delta ) > 0.5f ? delta : holdSign * 0.7f;
+		Seek( ArenaGeometry.FromAngle( mine + step ) * radius, speed * 0.55f, inner, track );
+	}
+
+	static float WrapAngle( float radians )
+		=> radians - MathF.Tau * MathF.Floor( (radians + MathF.PI) / MathF.Tau );
+
+	void Claim( float mark )
+	{
+		if ( hasLastMark && mark <= lastMark )
+			return;
+
+		lastMark = mark;
+		hasLastMark = true;
+	}
+
+	static Vector2 ApproachAt( RingRunner runner, float mark, float standRadius )
+		=> ArenaGeometry.FromAngle( PathBlock.AngleAt( runner, mark ) ) * standRadius;
+
+	bool AtRadius( float radius )
+	{
+		var rest = (Flat.Length > 1f ? Flat.Normal : Vector2.Right) * radius;
+		return (Flat - rest).Length <= 24f;
+	}
+
+	// True while some mark before the lap finish is still past the player and past LastMark.
+	bool RoomAhead( RingRunner runner, BlockerStats plant, float reach )
+	{
+		var half = PathBlock.Along * 0.5f;
+		var finish = runner.Lap * MathF.Tau * runner.Radius;
+		var hi = finish - half - 20f;
+		var ahead = runner.TravelledArc + half + reach + plant.MinAhead;
+		var floor = hasLastMark ? MathF.Max( ahead, lastMark + PlantGap( runner ) ) : ahead;
+		return hi > floor;
+	}
+
+	static float PlantGap( RingRunner runner )
+		=> BlockerGapScale * (runner.DashDistance + PathBlock.Along);
+
+	// Plant only if the mark is still ahead and clear. Otherwise take the next clockwise mark, or hold.
+	void PlaceOrRetarget( RingRunner runner, ArenaGeometry geo, BlockerStats plant, float speed, float reach, float inner, float track, float standRadius )
+	{
+		if ( Overran( runner, plant, reach ) || !PlantSpacingOk( runner, plantMark, reach ) )
+		{
+			planned = TryPlan( runner, geo, plant, reach, inner, track );
+			if ( !planned )
+				BeginHold();
+			else
+				Seek( ApproachAt( runner, plantMark, standRadius ), speed, inner, track );
+
+			return;
+		}
+
+		var block = PathBlock.Spawn( Loop, plantMark, this );
+		if ( !block.IsValid() )
+			return;
+
+		planted = block;
+		Claim( plantMark );
+		planned = TryPlan( runner, geo, plant, reach, inner, track );
+		if ( !planned )
+			BeginHold();
+		else
+			Seek( ApproachAt( runner, plantMark, standRadius ), speed, inner, track );
+	}
+
+	void Rest( float radius, float speed, float inner, float track )
+	{
+		var rest = (Flat.Length > 1f ? Flat.Normal : Vector2.Right) * radius;
+		var off = (Flat - rest).Length;
+		if ( settled && off > 60f )
+			settled = false;
+		else if ( !settled && off <= 24f )
+			settled = true;
+
+		if ( settled )
+			drive.Halt();
+		else
+			Seek( rest, speed, inner, track );
+	}
+
+	bool TryPlan( RingRunner runner, ArenaGeometry geo, BlockerStats plant, float reach, float inner, float track )
+	{
+		var half = PathBlock.Along * 0.5f;
+		var now = runner.TravelledArc;
+		var lapLength = MathF.Tau * runner.Radius;
+		var finish = runner.Lap * lapLength;
+		var hi = finish - half - 20f;
+		var ahead = now + half + reach + plant.MinAhead;
+		var gap = PlantGap( runner );
+		float floor;
+		if ( hasLastMark )
+			floor = MathF.Max( ahead, lastMark + gap );
+		else
+		{
+			// Opening cube: the first third of this lap, or the middle if that third is already behind the runner.
+			var lapStart = finish - lapLength;
+			var third = lapStart + lapLength / 3f;
+			var middle = lapStart + lapLength * 0.5f;
+			if ( third >= ahead )
+				floor = third;
+			else if ( middle >= ahead )
+				floor = middle;
+			else
+			{
+				// Both early slots are already behind the runner. Step forward by whole gaps
+				// from the middle, instead of chasing a point that keeps sliding to the finish.
+				floor = middle + gap;
+				while ( floor < ahead && floor + gap <= hi )
+					floor += gap;
+			}
+		}
+
+		if ( floor < ahead || hi <= floor )
+			return false;
+
+		var standRadius = Math.Clamp( geo.TrackRadius - plant.HoldDistance, inner, track );
+		return SearchMark( runner, geo, standRadius, reach, floor, hi, gap );
+	}
+
+	// Take the first open mark at or after floor. Do not shove it to the end of the lap.
+	bool SearchMark( RingRunner runner, ArenaGeometry geo, float standRadius, float reach, float floor, float hi, float gap )
+	{
+		var mark = floor;
+		for ( var step = 0; step < 80 && mark <= hi; step++ )
+		{
+			var spaced = SpaceMark( runner, mark, gap, reach );
+			if ( spaced > hi )
+				return false;
+
+			if ( spaced > mark + 0.5f )
+			{
+				mark = spaced;
+				continue;
+			}
+
+			if ( SpotOpen( geo, runner, mark, standRadius ) )
+			{
+				plantMark = mark;
+				return true;
+			}
+
+			mark += MathF.Max( PathBlock.Along, 80f );
+		}
+
+		return false;
+	}
+
+	// Slide forward off any cube or planned mark that a dash from here would still reach.
+	float SpaceMark( RingRunner runner, float mark, float gap, float reach )
+	{
+		for ( var guard = 0; guard < 8; guard++ )
+		{
+			var next = mark;
+			foreach ( var block in Loop.PathBlocks )
+			{
+				if ( !block.IsValid() || block.FarEdge( reach ) <= runner.TravelledArc )
+					continue;
+
+				if ( MathF.Abs( next - block.TravelMark ) < gap )
+					next = MathF.Max( next, block.TravelMark + gap );
+			}
+
+			foreach ( var other in Loop.Enemies )
+			{
+				if ( other == this || !other.IsValid() || !other.Alive || other.Kind != EnemyKind.Blocker || !other.planned )
+					continue;
+
+				if ( MathF.Abs( next - other.plantMark ) < gap )
+					next = MathF.Max( next, other.plantMark + gap );
+			}
+
+			if ( hasLastMark && next < lastMark + gap )
+				next = lastMark + gap;
+
+			if ( next <= mark + 0.01f )
+				return mark;
+
+			mark = next;
+		}
+
+		return mark;
+	}
+
+	bool SpotOpen( ArenaGeometry geo, RingRunner runner, float mark, float standRadius )
+	{
+		var angle = PathBlock.AngleAt( runner, mark );
+		var stand = ArenaGeometry.FromAngle( angle ) * standRadius;
+		var lanePoint = geo.TrackPoint( angle );
+		var cube = lanePoint;
+		geo.Eject( ref cube, PathBlock.Across * 0.5f, true, lanePoint );
+		var spot = stand;
+		geo.Eject( ref spot, Radius, true, stand );
+		return (cube - lanePoint).Length <= 6f && (spot - stand).Length <= 6f;
+	}
+
+	// Obstacles ahead of the runner sit at least two dashes apart, so a dash from one never lands on the next.
+	bool PlantSpacingOk( RingRunner runner, float mark, float reach )
+	{
+		var gap = PlantGap( runner );
+		if ( hasLastMark && mark < lastMark + gap )
+			return false;
+
+		foreach ( var block in Loop.PathBlocks )
+		{
+			if ( !block.IsValid() || block.FarEdge( reach ) <= runner.TravelledArc )
+				continue;
+
+			if ( MathF.Abs( mark - block.TravelMark ) < gap )
+				return false;
+		}
+
+		foreach ( var other in Loop.Enemies )
+		{
+			if ( other == this || !other.IsValid() || !other.Alive || other.Kind != EnemyKind.Blocker || !other.planned )
+				continue;
+
+			if ( MathF.Abs( mark - other.plantMark ) < gap )
+				return false;
+		}
+
+		return true;
+	}
+
+	// Never step into the standoff bubble around the runner.
+	void KeepClear( RingRunner runner, BlockerStats plant )
+	{
+		var bubble = plant.HoldDistance * 0.9f;
+		var gap = Flat - runner.Flat;
+		var dist = gap.Length;
+		if ( dist >= bubble )
+			return;
+
+		var away = dist > 1f ? gap / dist : (Flat.Length > 1f ? Flat.Normal : Vector2.Right);
+		Nudge( away * (bubble - dist) );
 	}
 
 	void ThinkShoot()
@@ -992,8 +1334,10 @@ public sealed class Enemy : Component
 		else
 		{
 			var height = Kind == EnemyKind.Core ? TerryLook.Height( true ) : TerryLook.Height( false );
-			var hoboModel = Kind == EnemyKind.Shooter ? HoboLook.ShooterModelPath : HoboLook.ModelPath;
+			var hoboModel = Kind is EnemyKind.Shooter or EnemyKind.Blocker ? HoboLook.ShooterModelPath : HoboLook.ModelPath;
 			hobo = HoboLook.Attach( body, height, hoboModel );
+			if ( Kind == EnemyKind.Blocker && hobo.IsValid() )
+				hobo.Tint = BlockerTint;
 			headTop = HoboLook.TopOf( height, hoboModel );
 		}
 

@@ -34,6 +34,7 @@ public sealed class GameLoop : Component
 	public List<Enemy> Enemies { get; } = new();
 	public List<EnemyShot> Shots { get; } = new();
 	public List<LensShield> Shields { get; } = new();
+	public List<PathBlock> PathBlocks { get; } = new();
 	public List<BonePickup> Bones { get; } = new();
 	public List<GibChunk> Gibs { get; } = new();
 	readonly List<Enemy> retired = new();
@@ -2495,6 +2496,9 @@ public sealed class GameLoop : Component
 			};
 			Place( WaveKind( i, count, lap, glass ), offset + relative, radius, hp, 1 );
 		}
+
+		// One path blocker rides along with every ordinary wave; it never joins a boss fight.
+		Place( EnemyKind.Blocker, offset, mid, hp, 1 );
 	}
 
 	static float LowerHalf( float relative, float edge )
@@ -2689,6 +2693,13 @@ public sealed class GameLoop : Component
 				corpse.GameObject.Destroy();
 		}
 
+		foreach ( var block in PathBlocks.ToArray() )
+		{
+			if ( block.IsValid() )
+				block.GameObject.Destroy();
+		}
+
+		PathBlocks.Clear();
 		Enemies.Clear();
 		retired.Clear();
 		corpses.Clear();

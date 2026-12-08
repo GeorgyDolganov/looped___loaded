@@ -31,6 +31,20 @@ public static class RoundCombat
 			loop.EndEnemyScan();
 		}
 
+		// A blast that deals damage breaks every path block it touches.
+		for ( var i = loop.PathBlocks.Count - 1; i >= 0; i-- )
+		{
+			if ( i >= loop.PathBlocks.Count )
+				continue;
+
+			var block = loop.PathBlocks[i];
+			if ( !block.IsValid() )
+				continue;
+
+			if ( block.Crosses( origin, origin, radius, out _ ) )
+				block.Break();
+		}
+
 		if ( !hurtPlayer || !loop.Runner.IsValid() )
 			return;
 

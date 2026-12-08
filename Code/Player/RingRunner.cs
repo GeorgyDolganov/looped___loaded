@@ -23,6 +23,8 @@ public sealed class RingRunner : Component
 	public float LapFraction => (TravelledArc / (MathF.Tau * Radius)) % 1f;
 	public bool Dashing => dashElapsed < DashDuration;
 	public float DashCharge => DashCooldown <= 0f ? 1f : MathF.Min( 1f, (RealTime.Now - lastDash) / DashCooldown );
+	// True while a path block holds the runner in place; the run keeps going, aim and fire stay live.
+	public bool Blocked { get; private set; }
 	public bool SlowUnlocked { get; set; }
 	public float SlowCharge { get; private set; } = 1f;
 	public bool Slowing { get; private set; }
@@ -72,6 +74,7 @@ public sealed class RingRunner : Component
 		CaptureStart();
 		Angle = startAngle;
 		TravelledArc = 0f;
+		Blocked = false;
 		dashElapsed = 999f;
 		dashSpent = 0f;
 		dashSign = 1f;
@@ -92,6 +95,7 @@ public sealed class RingRunner : Component
 	{
 		Angle = startAngle;
 		TravelledArc = 0f;
+		Blocked = false;
 		dashElapsed = 999f;
 		dashSpent = 0f;
 		dashSign = 1f;
@@ -157,6 +161,7 @@ public sealed class RingRunner : Component
 
 		TravelledArc += into < 0.001f ? lapLength : lapLength - into;
 		Angle = Arena.IsValid() ? Arena.StartAngle : MathF.PI * 0.5f;
+		Blocked = false;
 		dashElapsed = 999f;
 		dashSpent = 0f;
 		dashSign = 1f;
@@ -206,7 +211,8 @@ public sealed class RingRunner : Component
 		ApplyTimeScale();
 
 		var dashArc = 0f;
-		if ( Dashing )
+		var dashStep = Dashing;
+		if ( dashStep )
 		{
 			dashElapsed = MathF.Min( DashDuration, dashElapsed + play );
 			var eased = 1f - MathF.Pow( 1f - dashElapsed / DashDuration, 3f );
@@ -217,9 +223,18 @@ public sealed class RingRunner : Component
 		}
 
 		var angleBefore = Angle;
-		Advance( arc );
+		var moved = Advance( arc, dashStep );
+
+		// A dash passes through a path block, but must not finish inside it.
+		if ( dashStep && !Dashing )
+		{
+			var carry = PathBlock.Carry( Loop, TravelledArc, dashSign > 0f, PlayerRadius );
+			if ( MathF.Abs( carry ) > 0.01f )
+				moved += Advance( carry, true );
+		}
+
 		if ( Loop.IsValid() )
-			Loop.Inventory?.AdvanceDropped( angleBefore, arc, dashArc );
+			Loop.Inventory?.AdvanceDropped( angleBefore, moved, dashArc );
 		ApplyTransform();
 		EnsureWarlord();
 		DriveWarlord();
@@ -297,7 +312,7 @@ public sealed class RingRunner : Component
 		var speed = 0f;
 		if ( !frozen )
 		{
-			speed = Speed * SpeedScale;
+			speed = Blocked ? 0f : Speed * SpeedScale;
 			if ( Dashing )
 				speed += dashSign * DashDistance / MathF.Max( 0.05f, DashDuration );
 		}
@@ -422,7 +437,8 @@ public sealed class RingRunner : Component
 		Scene.TimeScale = Slowing ? SlowSpeedScale : 1f;
 	}
 
-	void Advance( float arc )
+	// Returns the arc actually travelled. Walking stops at a path block; dash steps pass through it.
+	float Advance( float arc, bool dashStep )
 	{
 		var lapLength = MathF.Tau * Radius;
 		if ( lapLength > 0.001f && arc < 0f )
@@ -432,6 +448,13 @@ public sealed class RingRunner : Component
 				arc = -room;
 		}
 
+		Blocked = false;
+		if ( !dashStep )
+		{
+			arc = PathBlock.Clamp( Loop, TravelledArc, arc, PlayerRadius, out var blocked );
+			Blocked = blocked;
+		}
+
 		TravelledArc += arc;
 		Angle -= arc / Radius;
 
@@ -439,6 +462,8 @@ public sealed class RingRunner : Component
 			Angle += MathF.Tau;
 		else if ( Angle > MathF.Tau )
 			Angle -= MathF.Tau;
+
+		return arc;
 	}
 
 	void ApplyTransform()

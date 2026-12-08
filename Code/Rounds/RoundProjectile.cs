@@ -236,6 +236,9 @@ public sealed class RoundProjectile : Component
 		if ( HitShield( start ) )
 			return false;
 
+		if ( HitBlock( start ) )
+			return false;
+
 		if ( HitTarget() )
 			return false;
 
@@ -353,6 +356,34 @@ public sealed class RoundProjectile : Component
 		}
 
 		return false;
+	}
+
+	// Path blocks: any round that still deals damage breaks one. A piercing round spends a charge and flies on;
+	// anything else is spent on the cube. A round with no damage left (range falloff) passes it by.
+	bool HitBlock( Vector2 from )
+	{
+		if ( returning || Loop.PathBlocks.Count == 0 || ShotDamage() <= 0 )
+			return false;
+
+		var block = PathBlock.Nearest( Loop, from, Flat, Radius, out var reach );
+		if ( block is null )
+			return false;
+
+		var at = from + Direction * reach;
+		PushTrail( geometry.ToPlayWorld( at ) );
+		block.Break();
+
+		if ( pierceLeft > 0 )
+		{
+			pierceLeft--;
+			bored++;
+			ExplodeAt( at );
+			return false;
+		}
+
+		Flat = at;
+		Die( true );
+		return true;
 	}
 
 	bool HitTarget()

@@ -47,6 +47,21 @@
     "Lead": 0,
     "LeadPressure": 0
   },
+  "Blocker": {
+    "Radius": 64,
+    "Scrap": 7,
+    "SeekSpeed": 300,
+    "Lead": 0,
+    "LeadPressure": 0
+  },
+  "Plant": {
+    "HoldDistance": 180,
+    "RetreatDistance": 120,
+    "MinAhead": 60,
+    "SafetyTime": 0.4,
+    "ReplanInterval": 0.35,
+    "ArriveReach": 48
+  },
   "Shooter": {
     "Speed": 135,
     "SpeedPressureFloor": 0.8,

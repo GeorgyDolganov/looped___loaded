@@ -48,6 +48,14 @@ public sealed class EnemyDrive
 			probeAt += dt;
 	}
 
+	// Stand still: no steering, no leftover speed, so the body neither creeps nor twitches around a goal it already holds.
+	public void Halt()
+	{
+		Velocity = Vector2.Zero;
+		pace = 0f;
+		Squeezed = false;
+	}
+
 	public void FlipSide( Vector2 flat )
 	{
 		side = side >= 0f ? -1f : 1f;
