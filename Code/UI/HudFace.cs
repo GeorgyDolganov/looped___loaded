@@ -185,6 +185,15 @@ public sealed class HudFace : ScenePanel
 	void Step( float dt )
 	{
 		var dead = Loop.Health <= 0 || Loop.Phase == RunPhase.Dead;
+		var runner = Loop.Runner;
+		var moving = !dead && !Loop.IsFrozen && !(runner.IsValid() && runner.Blocked);
+		var sequence = moving ? "run" : WarlordLook.IdleSequence;
+		if ( portrait.Sequence.Name != sequence )
+		{
+			portrait.Sequence.Name = sequence;
+			portrait.Sequence.Looping = true;
+		}
+
 		portrait.PlaybackRate = dead ? 0.2f : 1f;
 
 		var hp = Loop.Health;

@@ -217,6 +217,9 @@
           "OnComponentFixedUpdate": null,
           "OnComponentStart": null,
           "OnComponentUpdate": null,
+          "Saturation": 1,
+          "Scatter": 0.7,
+          "SoftKnee": 0.5,
           "Strength": 0.55,
           "Threshold": 1.05,
           "Tint": "1,0.96,0.9,1"
@@ -7086,6 +7089,7 @@
           "__version": 2,
           "Additive": false,
           "Alignment": "LookAtCamera",
+          "ApparentSizeFade": "0 0",
           "BlurAmount": 0.5,
           "BlurOpacity": 0.91,
           "BlurSpacing": 0.73,
@@ -7205,8 +7209,8 @@
           "__enabled": true,
           "Flags": 0,
           "Bounds": {
-            "Mins": "-1856,-1984,-1500",
-            "Maxs": "1824,1500,1500"
+            "Mins": "-1856,-2022.25745,-1686.53394",
+            "Maxs": "1824,1500,2400"
           },
           "Color": "1,0,0,1",
           "FalloffExponent": 1,
@@ -7252,7 +7256,7 @@
     "GameObjectSystems": {
       "Sandbox.Clutter.ClutterGridSystem": {
         "Storage": {
-          "$blob": "64db792e-5935-8fbc-8cfa-050cd49fa7fd",
+          "$blob": "91eee243-c65c-8086-a4bb-6778a76b101e",
           "$refs": []
         }
       },

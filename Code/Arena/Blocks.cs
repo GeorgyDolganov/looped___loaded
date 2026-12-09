@@ -57,19 +57,7 @@ public static class Blocks
 		shown.Flags.WantsPrePass = false;
 	}
 
-	public static void NoEnemyShadow( ModelRenderer renderer )
-	{
-		NoShadow( renderer );
-		if ( !renderer.IsValid() )
-			return;
-
-		var shown = renderer.SceneObject;
-		if ( !shown.IsValid() )
-			return;
-
-		shown.Flags.IsOpaque = false;
-		shown.Flags.IsTranslucent = true;
-	}
+	public static void NoEnemyShadow( ModelRenderer renderer ) => NoShadow( renderer );
 
 	public static GameObject SpawnBox( GameObject parent, string name, Vector3 position, Rotation rotation, Vector3 size, Color tint, bool shadows = true )
 		=> Spawn( parent, name, Box, position, rotation, size, tint, shadows );
