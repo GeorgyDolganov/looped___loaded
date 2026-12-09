@@ -7220,7 +7220,7 @@
           "OnComponentFixedUpdate": null,
           "OnComponentStart": null,
           "OnComponentUpdate": null,
-          "Strength": 1
+          "Strength": 0.38372093
         }
       ],
       "Children": []

@@ -26,6 +26,7 @@ public sealed class HudFace : ScenePanel
 	float faceStep;
 
 	const float FaceInterval = 1f / 30f;
+	const float RunPlayback = 0.55f;
 
 	public override void Tick()
 	{
@@ -194,7 +195,7 @@ public sealed class HudFace : ScenePanel
 			portrait.Sequence.Looping = true;
 		}
 
-		portrait.PlaybackRate = dead ? 0.2f : 1f;
+		portrait.PlaybackRate = dead ? 0.2f : moving ? RunPlayback : 1f;
 
 		var hp = Loop.Health;
 		if ( seenHealth >= 0 && hp < seenHealth )

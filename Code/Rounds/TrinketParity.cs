@@ -457,6 +457,8 @@ public static class TrinketParity
 
 	static bool LegacyBlocked( string id, HashSet<string> owned )
 	{
+		if ( id == "SPIKE" )
+			return true;
 		if ( id == "RAM" && !owned.Contains( "BORE" ) )
 			return true;
 		if ( (id is "CASSETTE" or "BLOOM" or "IGNORANCE") && !owned.Contains( "WARHEAD" ) )
