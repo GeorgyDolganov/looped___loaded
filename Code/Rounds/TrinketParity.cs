@@ -100,7 +100,7 @@ public static class TrinketParity
 	static readonly string[] Pool =
 	{
 		"RICO", "KICK", "BULK", "STUN", "SLUG",
-		"BUCK", "BORE", "DRUM", "WARHEAD", "ELECTRIFY", "PIN", "RUSH", "DODGE", "RELOADER",
+		"BUCK", "BORE", "DRUM", "WARHEAD", "ELECTRIFY", "SPIKE", "PIN", "RUSH", "DODGE", "RELOADER",
 		"CASSETTE", "BLOOM", "IGNORANCE",
 		"RAM",
 		"FRENZY",
@@ -207,6 +207,7 @@ public static class TrinketParity
 		Flag( bad, "FetchHarm", live.FetchHarm, old.FetchHarm );
 		Float( bad, "Pickup", live.Pickup, old.Pickup );
 		Flag( bad, "Ghost", live.Ghost, old.Ghost );
+		Flag( bad, "Spike", live.Spike, old.Spike );
 
 		if ( bad.Count == 0 )
 			return 0;
@@ -449,7 +450,8 @@ public static class TrinketParity
 			Pickup = Lv( levels, "RETURN" ) > 0 ? ReturnSpeed.At( Lv( levels, "RETURN" ) ) : 1f,
 			Fetch = Has( levels, "FETCH" ),
 			FetchHarm = Lv( levels, "FETCH" ) >= 2,
-			Ghost = Has( levels, "GHOST" )
+			Ghost = Has( levels, "GHOST" ),
+			Spike = Has( levels, "SPIKE" )
 		};
 	}
 

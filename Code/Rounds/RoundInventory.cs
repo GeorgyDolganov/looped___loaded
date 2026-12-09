@@ -181,6 +181,12 @@ public sealed class RoundInventory : Component
 			return;
 		}
 
+		if ( recipe.Spike )
+		{
+			ShootSpikes( recipe, down, pressed );
+			return;
+		}
+
 		if ( recipe.Beam )
 		{
 			if ( pressed && Ready )
@@ -497,6 +503,126 @@ public sealed class RoundInventory : Component
 
 		if ( !burstHits.TryGetValue( enemy, out var seen ) || volleyIndex > seen )
 			burstHits[enemy] = volleyIndex;
+	}
+
+	void ShootSpikes( GunRecipe recipe, bool down, bool pressed )
+	{
+		if ( Loop.IsValid() )
+			ShotRange.Apply( ref recipe, Loop );
+
+		if ( recipe.Auto )
+		{
+			if ( down && Ready && cycleLeft <= 0.001f )
+			{
+				if ( BurstLeft <= 0 )
+				{
+					BurstLeft = recipe.Burst;
+					OpenBurst();
+				}
+
+				var index = recipe.Burst - BurstLeft;
+				if ( !PlantSpikes( recipe, index ) )
+					return;
+
+				BurstLeft--;
+				cycleLeft = recipe.Cycle;
+				if ( BurstLeft <= 0 || MagLoaded <= 0 )
+					BeginReload( recipe.Reload );
+			}
+			else if ( BurstLeft > 0 && BurstLeft < recipe.Burst && (!down || MagLoaded <= 0) )
+			{
+				BurstLeft = 0;
+				BeginReload( recipe.Reload );
+			}
+
+			return;
+		}
+
+		if ( !pressed )
+			return;
+
+		if ( !Ready )
+		{
+			ArenaSounds.Deny();
+			return;
+		}
+
+		if ( !PlantSpikes( recipe, 0 ) )
+		{
+			ArenaSounds.Deny();
+			return;
+		}
+
+		BeginReload( recipe.Reload );
+	}
+
+	bool PlantSpikes( GunRecipe recipe, int step )
+	{
+		if ( !Loop.IsValid() || !Aim.IsValid() || MagLoaded <= 0 )
+			return false;
+
+		Aim.SampleCursor();
+		return LaySpikes( recipe, step );
+	}
+
+	bool LaySpikes( GunRecipe recipe, int step )
+	{
+		if ( !Loop.IsValid() || !Aim.IsValid() || MagLoaded <= 0 )
+			return false;
+
+		var aim = Aim.Direction.Length > 0.01f ? Aim.Direction.Normal : Vector2.Right;
+		var side = new Vector2( -aim.y, aim.x );
+		var count = Math.Max( 1, recipe.Count );
+		var origin = Aim.Cursor + aim * (step * FloorSpike.Spacing);
+		var points = new List<int>( count );
+		for ( var i = 0; i < count; i++ )
+		{
+			var lateral = (i - (count - 1) * 0.5f) * FloorSpike.BuckSpacing;
+			var flat = origin + side * lateral;
+			if ( FloorSpike.OnFloor( Loop, flat ) )
+				points.Add( i );
+		}
+
+		if ( points.Count == 0 )
+			return false;
+
+		MagLoaded--;
+		var electric = recipe.Beam && recipe.BeamTicks > 0;
+		var mine = recipe.Splash > 1f;
+		var ticks = electric ? Math.Max( 1, recipe.BeamTicks ) : 0;
+		var tint = FloorSpike.TintFor( mine, electric );
+		var life = SpikeLife();
+		var from = Aim.Muzzle;
+		var hold = new SpikeHold
+		{
+			Left = points.Count,
+			From = Aim.Cursor,
+			Inventory = this
+		};
+
+		foreach ( var i in points )
+		{
+			var lateral = (i - (count - 1) * 0.5f) * FloorSpike.BuckSpacing;
+			var share = PelletShare( recipe.Damage, i, count );
+			SpikeDelivery.Launch( Loop, from, origin + side * lateral, recipe, share, life, mine, ticks, tint, hold );
+		}
+
+		Loop.NoteShot();
+		ArenaSounds.Fire( Aim.MuzzleWorld );
+		if ( Runner.IsValid() )
+			Runner.PlayShoot();
+		return true;
+	}
+
+	float SpikeLife()
+	{
+		var card = Trinkets.Find( "SPIKE" );
+		var level = card is null ? 1 : Loadout.TraitLevel( card );
+		if ( level >= 3 )
+			return -1f;
+		if ( level >= 2 )
+			return 5f;
+		return 3f;
 	}
 
 	void FireVolley( GunRecipe recipe, bool spendMag = true, ShotVolley volley = null, int volleyIndex = 0 )

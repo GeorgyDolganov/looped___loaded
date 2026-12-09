@@ -35,6 +35,8 @@ public sealed class GameLoop : Component
 	public List<EnemyShot> Shots { get; } = new();
 	public List<LensShield> Shields { get; } = new();
 	public List<PathBlock> PathBlocks { get; } = new();
+	public List<FloorSpike> Spikes { get; } = new();
+	public List<SpikeDelivery> Deliveries { get; } = new();
 	public List<BonePickup> Bones { get; } = new();
 	public List<GibChunk> Gibs { get; } = new();
 	readonly List<Enemy> retired = new();
@@ -1409,6 +1411,7 @@ public sealed class GameLoop : Component
 		}
 
 		HandleFire();
+		SpikeLink.Present( this );
 		Inventory?.TryPickup();
 		Inventory?.Skills.Tick( this );
 
@@ -1675,6 +1678,7 @@ public sealed class GameLoop : Component
 		if ( Phase != RunPhase.Playing )
 			return;
 
+		ClearSpikes();
 		VacuumBones();
 		Inventory?.ChamberAll( keepCooldowns: true );
 		skipHinted = false;
@@ -2679,6 +2683,26 @@ public sealed class GameLoop : Component
 		Gibs.Clear();
 	}
 
+	public void ClearSpikes()
+	{
+		foreach ( var fly in Deliveries.ToArray() )
+		{
+			if ( fly.IsValid() )
+				fly.Cancel();
+		}
+
+		Deliveries.Clear();
+
+		foreach ( var spike in Spikes.ToArray() )
+		{
+			if ( spike.IsValid() )
+				spike.Remove();
+		}
+
+		Spikes.Clear();
+		SpikeLink.Present( this );
+	}
+
 	void ClearEnemies()
 	{
 		foreach ( var enemy in Enemies )
@@ -2700,6 +2724,7 @@ public sealed class GameLoop : Component
 		}
 
 		PathBlocks.Clear();
+		ClearSpikes();
 		Enemies.Clear();
 		retired.Clear();
 		corpses.Clear();

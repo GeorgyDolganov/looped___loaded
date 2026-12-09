@@ -234,7 +234,8 @@ public sealed class BuildState
 			Pickup = Pickup,
 			Fetch = Has( GunFlag.Fetch ),
 			FetchHarm = FetchHarm,
-			Ghost = Has( GunFlag.Ghost )
+			Ghost = Has( GunFlag.Ghost ),
+			Spike = Has( GunFlag.Spike )
 		};
 	}
 

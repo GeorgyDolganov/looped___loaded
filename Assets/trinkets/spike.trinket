@@ -1,0 +1,24 @@
+{
+  "Id": "SPIKE",
+  "Title": "spike",
+  "Blurb": "Place a spike where you click.",
+  "Icon": "ui/traits/stick.png",
+  "Rarity": "Uncommon",
+  "MaxLevel": 3,
+  "InPool": true,
+  "Sort": 8,
+  "UnlockLap": 0,
+  "Price": 0,
+  "OwnedWeight": 0,
+  "Hook": "None",
+  "Skill": "None",
+  "Flags": [
+    "Spike"
+  ],
+  "Requires": [],
+  "Excludes": [],
+  "Mods": [],
+  "Notes": [],
+  "__references": [],
+  "__version": 0
+}

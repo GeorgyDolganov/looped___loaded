@@ -110,6 +110,12 @@ public sealed class PlayerAim : Component
 
 		var recipe = Inventory.Loadout.Recipe();
 		ShotRange.Apply( ref recipe, Loop );
+		if ( recipe.Spike )
+		{
+			PaintSpikePreview( recipe, tint );
+			return;
+		}
+
 		if ( recipe.Beam )
 		{
 			Hide( paths, 0 );
@@ -135,6 +141,39 @@ public sealed class PlayerAim : Component
 
 		Hide( paths, count );
 		Hide( rings, recipe.Splash > 1f ? count : 0 );
+	}
+
+	// The next spike shot, along the same flight the delivery will take. The line stops at the first enemy.
+	void PaintSpikePreview( GunRecipe recipe, Color tint )
+	{
+		Hide( rings, 0 );
+		if ( !Loop.IsValid() )
+		{
+			Hide( paths, 0 );
+			return;
+		}
+
+		var aim = Direction.Length > 0.01f ? Direction.Normal : Vector2.Right;
+		var side = new Vector2( -aim.y, aim.x );
+		var step = 0;
+		if ( recipe.Auto && Inventory.BurstLeft > 0 && Inventory.BurstLeft < recipe.Burst )
+			step = recipe.Burst - Inventory.BurstLeft;
+
+		var count = Math.Max( 1, recipe.Count );
+		var origin = Cursor + aim * (step * FloorSpike.Spacing);
+		var drawn = 0;
+		for ( var i = 0; i < count; i++ )
+		{
+			var lateral = (i - (count - 1) * 0.5f) * FloorSpike.BuckSpacing;
+			var flat = origin + side * lateral;
+			if ( !FloorSpike.OnFloor( Loop, flat ) )
+				continue;
+
+			PaintPath( Take( paths, drawn, "Aim Path" ), SpikeDelivery.Predict( Loop.Geometry, Loop, Muzzle, flat, recipe ), tint, 3f );
+			drawn++;
+		}
+
+		Hide( paths, drawn );
 	}
 
 	PolyLine Take( List<PolyLine> list, int index, string name )

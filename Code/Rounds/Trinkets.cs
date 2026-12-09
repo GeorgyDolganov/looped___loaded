@@ -417,6 +417,7 @@ public static class Trinkets
 		"rico.trinket",
 		"rush.trinket",
 		"shunt.trinket",
+		"spike.trinket",
 		"slug.trinket",
 		"stun.trinket",
 		"reroll.trinket",

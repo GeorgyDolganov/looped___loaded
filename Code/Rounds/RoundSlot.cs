@@ -151,6 +151,7 @@ public struct GunRecipe
 	public bool Fetch;
 	public bool FetchHarm;
 	public bool Ghost;
+	public bool Spike;
 }
 
 public struct RoundFlight

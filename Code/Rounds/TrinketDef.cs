@@ -105,7 +105,8 @@ public enum GunFlag
 	BeamLinger = 1 << 17,
 	Fetch = 1 << 18,
 	Return = 1 << 19,
-	Ghost = 1 << 20
+	Ghost = 1 << 20,
+	Spike = 1 << 21
 }
 
 [AssetType( Name = "Trinket", Extension = "trinket", Category = "Looped Loaded" )]

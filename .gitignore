@@ -25,5 +25,10 @@ code/Properties/*
 
 *idea
 
+# C# build leftovers
+*.user
+*.suo
+packages/
+
 # Exported / standalone games
 Exports/

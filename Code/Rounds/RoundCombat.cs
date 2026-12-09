@@ -2,7 +2,7 @@ namespace LoopedLoaded;
 
 public static class RoundCombat
 {
-	public static void Blast( GameLoop loop, Vector2 origin, float radius, int damage, RoundProjectile source, Color tint, bool hurtPlayer = false )
+	public static void Blast( GameLoop loop, Vector2 origin, float radius, int damage, RoundProjectile source, Color tint, bool hurtPlayer = false, bool breakBlocks = true )
 	{
 		if ( loop is null || radius <= 1f || damage <= 0 )
 			return;
@@ -31,18 +31,21 @@ public static class RoundCombat
 			loop.EndEnemyScan();
 		}
 
-		// A blast that deals damage breaks every path block it touches.
-		for ( var i = loop.PathBlocks.Count - 1; i >= 0; i-- )
+		// A blast that deals damage breaks every path block it touches. Spike mines opt out.
+		if ( breakBlocks )
 		{
-			if ( i >= loop.PathBlocks.Count )
-				continue;
+			for ( var i = loop.PathBlocks.Count - 1; i >= 0; i-- )
+			{
+				if ( i >= loop.PathBlocks.Count )
+					continue;
 
-			var block = loop.PathBlocks[i];
-			if ( !block.IsValid() )
-				continue;
+				var block = loop.PathBlocks[i];
+				if ( !block.IsValid() )
+					continue;
 
-			if ( block.Crosses( origin, origin, radius, out _ ) )
-				block.Break();
+				if ( block.Crosses( origin, origin, radius, out _ ) )
+					block.Break();
+			}
 		}
 
 		if ( !hurtPlayer || !loop.Runner.IsValid() )
