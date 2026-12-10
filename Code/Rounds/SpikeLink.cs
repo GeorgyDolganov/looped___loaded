@@ -1,7 +1,7 @@
 namespace LoopedLoaded;
 
 // Straight electrify segments between every pair of spikes that were launched with a beam.
-// Crossing one deals a single full tick. The segment stops at a wall unless the shot had ghost.
+// Crossing one deals a single full tick. Without ghost a wall between the spikes removes the pair.
 public sealed class SpikeLink : Component
 {
 	readonly List<PolyLine> lines = new();
@@ -51,18 +51,20 @@ public sealed class SpikeLink : Component
 			{
 				var a = spikes[i];
 				var b = spikes[j];
+				var ghost = a.Ghost || b.Ghost;
+				if ( !Reaches( geometry, a.Flat, b.Flat, ghost ) )
+					continue;
+
 				var key = Key( a.LinkId, b.LinkId );
 				live.Add( key );
-				var ghost = a.Ghost || b.Ghost;
-				var end = Clip( geometry, a.Flat, b.Flat, ghost );
 				var rank = Math.Clamp( Math.Max( a.BeamRank, b.BeamRank ), 1, 3 );
 				var width = MathF.Max( a.BeamWidth, b.BeamWidth );
 				var seed = a.LinkId * 9176 + b.LinkId * 13 + (int)(RealTime.Now * 14f);
-				Draw( loop, drawn, LightningPath.Bolt( a.Flat, end, rank, seed ), rank, width );
+				Draw( loop, drawn, LightningPath.Bolt( a.Flat, b.Flat, rank, seed ), rank, width );
 				drawn++;
 
 				if ( !loop.IsFrozen )
-					Cross( loop, a.Flat, end, width, Math.Max( a.TickDamage, b.TickDamage ), key );
+					Cross( loop, a.Flat, b.Flat, width, Math.Max( a.TickDamage, b.TickDamage ), key );
 			}
 		}
 
@@ -165,12 +167,12 @@ public sealed class SpikeLink : Component
 		boltLine.SetPoints( world );
 	}
 
-	static Vector2 Clip( ArenaGeometry geometry, Vector2 from, Vector2 to, bool ghost )
+	static bool Reaches( ArenaGeometry geometry, Vector2 from, Vector2 to, bool ghost )
 	{
 		var span = to - from;
 		var remain = span.Length;
 		if ( geometry is null || remain < 1f )
-			return to;
+			return true;
 
 		var dir = span / remain;
 		var cursor = from;
@@ -178,7 +180,7 @@ public sealed class SpikeLink : Component
 		while ( remain > 1f && slips < 8 )
 		{
 			if ( !geometry.TraceRay( cursor, dir, remain, out var hit ) )
-				return to;
+				return true;
 
 			if ( ghost && ArenaGeometry.Obstacle( hit.Kind ) )
 			{
@@ -189,11 +191,10 @@ public sealed class SpikeLink : Component
 				continue;
 			}
 
-			var stop = MathF.Max( 0f, hit.Distance - 1f );
-			return cursor + dir * MathF.Min( remain, stop );
+			return false;
 		}
 
-		return cursor;
+		return remain <= 1f;
 	}
 
 	static long Key( int a, int b )
