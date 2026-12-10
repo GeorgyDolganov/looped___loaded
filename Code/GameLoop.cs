@@ -2500,6 +2500,9 @@ public sealed class GameLoop : Component
 			};
 			Place( WaveKind( i, count, lap, glass ), offset + relative, radius, hp, 1 );
 		}
+
+		// One path blocker rides along with every ordinary wave; it never joins a boss fight.
+		Place( EnemyKind.Blocker, offset, mid, hp, 1 );
 	}
 
 	static float LowerHalf( float relative, float edge )

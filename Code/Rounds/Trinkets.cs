@@ -87,7 +87,7 @@ public static class Trinkets
 
 	public static bool Blocked( TrinketDef card, RunLoadout loadout )
 	{
-		if ( card is null || !card.InPool || card.Id == "SPIKE" )
+		if ( card is null || !card.InPool )
 			return true;
 
 		if ( loadout is null )
@@ -314,9 +314,6 @@ public static class Trinkets
 				Log.Warning( $"Duplicate trinket id {card.Id}" );
 				continue;
 			}
-
-			if ( card.Id == "SPIKE" )
-				continue;
 
 			index.every.Add( card );
 			if ( card.InPool )
