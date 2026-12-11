@@ -96,12 +96,13 @@ public sealed class Enemy : Component
 	// Blocker: the lane mark it is walking to, and the furthest mark it has already claimed.
 	// LastMark only moves forward, so a destroyed cube is never refilled behind it.
 	bool planned;
-	bool settled;
 	bool holding;
-	float holdSign;
 	bool hasLastMark;
 	float plantMark;
 	float lastMark;
+	float soughtMark = -1f;
+	float plantBest;
+	float plantStill;
 	PathBlock planted;
 	Vector2 lastImpulse = Vector2.Right;
 	readonly EnemyDrive drive = new();
@@ -159,12 +160,13 @@ public sealed class Enemy : Component
 		shootFlank = Vector2.Zero;
 		flankUntil = 0f;
 		planned = false;
-		settled = false;
 		holding = false;
-		holdSign = 1f;
 		hasLastMark = false;
 		plantMark = 0f;
 		lastMark = 0f;
+		soughtMark = -1f;
+		plantBest = 0f;
+		plantStill = 0f;
 		planted = null;
 		Radius = kind switch
 		{
@@ -782,8 +784,8 @@ public sealed class Enemy : Component
 	}
 
 	// Blocker: never chases. It walks to a mark on the lap the runner has not covered, plants a cube on the lane,
-	// then immediately takes the next mark further clockwise. When nothing fits before the finish, it keeps
-	// walking on the far side of the disk, away from the runner. Contact only happens when the player drives into it.
+	// then immediately takes the next mark further clockwise, until the lap finish. Contact only happens when
+	// the player drives into it.
 	void MoveBlocker( float scale, float inner, float track )
 	{
 		var runner = Loop.Runner;
@@ -794,32 +796,53 @@ public sealed class Enemy : Component
 		var standRadius = Math.Clamp( geo.TrackRadius - plant.HoldDistance, inner, track );
 
 		if ( planned && Overran( runner, plant, reach ) )
+		{
 			planned = false;
+			soughtMark = -1f;
+		}
 
 		if ( !planned && !holding )
 		{
-			planned = TryPlan( runner, geo, plant, reach, inner, track );
-			// Before the first cube, walk out to the approach ring and try again.
-			// After a cube, or once this lap has no mark left, hold.
-			if ( !planned && (hasLastMark || !RoomAhead( runner, plant, reach ) || AtRadius( standRadius )) )
+			planned = TryPlan( runner, geo, plant, reach );
+			if ( !planned && !RoomAhead( runner, plant, reach ) )
 				BeginHold();
 		}
 
 		if ( planned )
-		{
-			settled = false;
-			var goal = ApproachAt( runner, plantMark, standRadius );
-			Seek( goal, speed, inner, track );
-			if ( (Flat - goal).Length <= plant.ArriveReach )
-				PlaceOrRetarget( runner, geo, plant, speed, reach, inner, track, standRadius );
-		}
+			SeekPlant( runner, geo, plant, speed, reach, inner, track, standRadius );
 
-		if ( holding )
+		if ( !planned )
 			KeepAway( runner, Math.Clamp( standRadius - plant.RetreatDistance, inner, track ), speed, inner, track );
-		else if ( !planned )
-			Rest( standRadius, speed, inner, track );
 
 		KeepClear( runner, plant );
+	}
+
+	// Walk to the stand for this mark. On arrival plant and leave for the next mark. Never stay parked there.
+	void SeekPlant( RingRunner runner, ArenaGeometry geo, BlockerStats plant, float speed, float reach, float inner, float track, float standRadius )
+	{
+		var goal = ApproachAt( runner, plantMark, standRadius );
+		var dist = (Flat - goal).Length;
+		if ( MathF.Abs( soughtMark - plantMark ) > 1f )
+		{
+			soughtMark = plantMark;
+			plantBest = dist;
+			plantStill = 0f;
+		}
+		else if ( dist < plantBest - 40f )
+		{
+			plantBest = dist;
+			plantStill = 0f;
+		}
+		else
+			plantStill += Time.Delta;
+
+		if ( dist <= 140f || plantStill > 0.6f )
+		{
+			PlaceOrRetarget( runner, geo, plant, speed, reach, inner, track, standRadius );
+			return;
+		}
+
+		Seek( goal, speed, inner, track );
 	}
 
 	bool Overran( RingRunner runner, BlockerStats plant, float reach )
@@ -827,26 +850,18 @@ public sealed class Enemy : Component
 
 	void BeginHold()
 	{
-		if ( !holding && Loop.Runner.IsValid() )
-		{
-			var away = ArenaGeometry.ToAngle( Loop.Runner.Flat ) + MathF.PI;
-			holdSign = WrapAngle( away - ArenaGeometry.ToAngle( Flat ) ) >= 0f ? 1f : -1f;
-		}
-
 		holding = true;
 		planned = false;
-		settled = false;
+		soughtMark = -1f;
 	}
 
-	// After the last cube, stay on the inner ring opposite the runner and keep walking.
-	// The goal stays a step ahead, so he never arrives and freezes.
+	// Keep walking the way the player runs, with the goal a full radian ahead so he never pivots on the spot.
 	void KeepAway( RingRunner runner, float radius, float speed, float inner, float track )
 	{
 		var mine = ArenaGeometry.ToAngle( Flat );
-		var away = ArenaGeometry.ToAngle( runner.Flat ) + MathF.PI;
-		var delta = WrapAngle( away - mine );
-		var step = MathF.Abs( delta ) > 0.5f ? delta : holdSign * 0.7f;
-		Seek( ArenaGeometry.FromAngle( mine + step ) * radius, speed * 0.55f, inner, track );
+		var beside = MathF.Abs( WrapAngle( mine - ArenaGeometry.ToAngle( runner.Flat ) ) ) < 0.8f;
+		var step = beside ? 1.5f : 1.15f;
+		Seek( ArenaGeometry.FromAngle( mine - step ) * radius, speed * 0.55f, inner, track );
 	}
 
 	static float WrapAngle( float radians )
@@ -864,12 +879,6 @@ public sealed class Enemy : Component
 	static Vector2 ApproachAt( RingRunner runner, float mark, float standRadius )
 		=> ArenaGeometry.FromAngle( PathBlock.AngleAt( runner, mark ) ) * standRadius;
 
-	bool AtRadius( float radius )
-	{
-		var rest = (Flat.Length > 1f ? Flat.Normal : Vector2.Right) * radius;
-		return (Flat - rest).Length <= 24f;
-	}
-
 	// True while some mark before the lap finish is still past the player and past LastMark.
 	bool RoomAhead( RingRunner runner, BlockerStats plant, float reach )
 	{
@@ -884,49 +893,35 @@ public sealed class Enemy : Component
 	static float PlantGap( RingRunner runner )
 		=> BlockerGapScale * (runner.DashDistance + PathBlock.Along);
 
-	// Plant only if the mark is still ahead and clear. Otherwise take the next clockwise mark, or hold.
+	// Plant if the runner has not passed the mark. Otherwise skip it. Either way, walk on to a later mark.
 	void PlaceOrRetarget( RingRunner runner, ArenaGeometry geo, BlockerStats plant, float speed, float reach, float inner, float track, float standRadius )
 	{
-		if ( Overran( runner, plant, reach ) || !PlantSpacingOk( runner, plantMark, reach ) )
+		if ( !Overran( runner, plant, reach ) )
 		{
-			planned = TryPlan( runner, geo, plant, reach, inner, track );
-			if ( !planned )
-				BeginHold();
-			else
-				Seek( ApproachAt( runner, plantMark, standRadius ), speed, inner, track );
-
-			return;
+			var block = PathBlock.Spawn( Loop, plantMark, this );
+			if ( block.IsValid() )
+				planted = block;
 		}
 
-		var block = PathBlock.Spawn( Loop, plantMark, this );
-		if ( !block.IsValid() )
-			return;
-
-		planted = block;
 		Claim( plantMark );
-		planned = TryPlan( runner, geo, plant, reach, inner, track );
+		soughtMark = -1f;
+		planned = TryPlan( runner, geo, plant, reach );
+		if ( !planned || (ApproachAt( runner, plantMark, standRadius ) - Flat).Length <= 140f )
+		{
+			// The next slot is still under his feet, or the lap is finished. Keep walking anyway.
+			if ( planned )
+				Claim( plantMark );
+
+			planned = TryPlan( runner, geo, plant, reach );
+		}
+
 		if ( !planned )
 			BeginHold();
 		else
 			Seek( ApproachAt( runner, plantMark, standRadius ), speed, inner, track );
 	}
 
-	void Rest( float radius, float speed, float inner, float track )
-	{
-		var rest = (Flat.Length > 1f ? Flat.Normal : Vector2.Right) * radius;
-		var off = (Flat - rest).Length;
-		if ( settled && off > 60f )
-			settled = false;
-		else if ( !settled && off <= 24f )
-			settled = true;
-
-		if ( settled )
-			drive.Halt();
-		else
-			Seek( rest, speed, inner, track );
-	}
-
-	bool TryPlan( RingRunner runner, ArenaGeometry geo, BlockerStats plant, float reach, float inner, float track )
+	bool TryPlan( RingRunner runner, ArenaGeometry geo, BlockerStats plant, float reach )
 	{
 		var half = PathBlock.Along * 0.5f;
 		var now = runner.TravelledArc;
@@ -961,12 +956,11 @@ public sealed class Enemy : Component
 		if ( floor < ahead || hi <= floor )
 			return false;
 
-		var standRadius = Math.Clamp( geo.TrackRadius - plant.HoldDistance, inner, track );
-		return SearchMark( runner, geo, standRadius, reach, floor, hi, gap );
+		return SearchMark( runner, geo, reach, floor, hi, gap );
 	}
 
 	// Take the first open mark at or after floor. Do not shove it to the end of the lap.
-	bool SearchMark( RingRunner runner, ArenaGeometry geo, float standRadius, float reach, float floor, float hi, float gap )
+	bool SearchMark( RingRunner runner, ArenaGeometry geo, float reach, float floor, float hi, float gap )
 	{
 		var mark = floor;
 		for ( var step = 0; step < 80 && mark <= hi; step++ )
@@ -981,7 +975,7 @@ public sealed class Enemy : Component
 				continue;
 			}
 
-			if ( SpotOpen( geo, runner, mark, standRadius ) )
+			if ( CubeOnTrack( geo, runner, mark ) )
 			{
 				plantMark = mark;
 				return true;
@@ -1029,16 +1023,13 @@ public sealed class Enemy : Component
 		return mark;
 	}
 
-	bool SpotOpen( ArenaGeometry geo, RingRunner runner, float mark, float standRadius )
+	// The cube has to sit on the lane. The blocker's own stand may be pushed off a wall; he walks to that point.
+	bool CubeOnTrack( ArenaGeometry geo, RingRunner runner, float mark )
 	{
-		var angle = PathBlock.AngleAt( runner, mark );
-		var stand = ArenaGeometry.FromAngle( angle ) * standRadius;
-		var lanePoint = geo.TrackPoint( angle );
+		var lanePoint = geo.TrackPoint( PathBlock.AngleAt( runner, mark ) );
 		var cube = lanePoint;
 		geo.Eject( ref cube, PathBlock.Across * 0.5f, true, lanePoint );
-		var spot = stand;
-		geo.Eject( ref spot, Radius, true, stand );
-		return (cube - lanePoint).Length <= 6f && (spot - stand).Length <= 6f;
+		return (cube - lanePoint).Length <= 6f;
 	}
 
 	// Obstacles ahead of the runner sit at least two dashes apart, so a dash from one never lands on the next.
