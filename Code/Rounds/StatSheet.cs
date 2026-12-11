@@ -349,7 +349,6 @@ public static class StatSheet
 		GunFlag.Fetch => null,
 		GunFlag.Return => "Spent rounds chase faster",
 		GunFlag.Ghost => "Passes through panels",
-		GunFlag.Spike => "Spikes at the cursor instead of a shot",
 		_ => null
 	};
 

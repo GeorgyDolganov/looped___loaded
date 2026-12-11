@@ -1,13 +1,14 @@
 {
   "Id": "SPIKE",
-  "Title": "spike",
-  "Blurb": "Place a spike where you click.",
-  "Icon": "ui/traits/stick.png",
+  "Title": "SPIKE",
+  "Blurb": "Fires a projectile that plants a spike at the target location unless it hits an enemy first.",
+  "Icon": "ui/traits/spikes-64x64.png",
   "Rarity": "Uncommon",
   "MaxLevel": 3,
   "InPool": true,
   "Sort": 8,
   "UnlockLap": 0,
+  "CustomPrice": false,
   "Price": 0,
   "OwnedWeight": 0,
   "Hook": "None",
@@ -18,7 +19,37 @@
   "Requires": [],
   "Excludes": [],
   "Mods": [],
-  "Notes": [],
+  "Notes": [
+    {
+      "Text": "Spikes last 3 seconds",
+      "Sign": 1,
+      "Mixed": false,
+      "Top": false,
+      "When": "Always",
+      "Rank": 1
+    },
+    {
+      "Text": "Spikes last 5 seconds",
+      "Sign": 1,
+      "Mixed": false,
+      "Top": false,
+      "When": "Always",
+      "Rank": 2
+    },
+    {
+      "Text": "Spikes last until the lap ends",
+      "Sign": 1,
+      "Mixed": false,
+      "Top": false,
+      "When": "Always",
+      "Rank": 3
+    }
+  ],
+  "Cap": 3,
+  "IsSkill": false,
+  "ShownTitle": "SPIKE",
+  "ShownBlurb": "Fires a projectile that plants a spike at the target location unless it hits an enemy first.",
+  "IconPath": "ui/traits/spikes-64x64.png",
   "__references": [],
   "__version": 0
 }

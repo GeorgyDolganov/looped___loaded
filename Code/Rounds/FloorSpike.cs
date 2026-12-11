@@ -54,11 +54,16 @@ public sealed class FloorSpike : Component
 			return false;
 
 		var geo = loop.Geometry;
-		var cfg = GameSettings.Enemies;
-		var inner = geo.CoreRadius + cfg.InnerPad;
-		var outer = geo.TrackRadius - cfg.TrackPad;
-		var length = flat.Length;
-		return length >= inner && length <= outer;
+		if ( geo is null )
+			return false;
+
+		var outer = geo.TrackRadius - GameSettings.Enemies.TrackPad;
+		if ( flat.Length > outer )
+			return false;
+
+		// The core solid is 36 thick and centered on its wall plane, so the open floor starts 18 outside that plane.
+		const float coreSkin = 18f;
+		return geo.CoreGap( flat ) >= coreSkin;
 	}
 
 	public static FloorSpike Spawn( GameLoop loop, Vector2 flat, GunRecipe recipe, int share, float life, bool mine, int ticks, Color tint, SpikeHold hold = null )
