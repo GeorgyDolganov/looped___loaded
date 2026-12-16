@@ -781,7 +781,7 @@ public sealed class Enemy : Component
 		return near;
 	}
 
-	// Blocker: never chases. It walks to a mark on the lap the runner has not covered, plants a cube on the lane,
+	// Blocker: never chases. It walks to a mark on the lap the runner has not covered, plants a block on the lane,
 	// then immediately takes the next mark further clockwise. When nothing fits before the finish, it keeps
 	// walking on the far side of the disk, away from the runner. Contact only happens when the player drives into it.
 	void MoveBlocker( float scale, float inner, float track )

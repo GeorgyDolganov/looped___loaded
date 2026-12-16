@@ -1,13 +1,25 @@
 namespace LoopedLoaded;
 
-// Obstacle planted on the lane by a Blocker enemy. Placeholder look: a plain white cube, narrow along the lane
+// Obstacle planted on the lane by a Blocker enemy. It uses models/barrier.vmdl, narrow along the lane
 // so one dash from the standstill point carries the player past it. It is not an enemy: it never hurts the player,
 // never shows up in GameLoop.Enemies, and outlives the enemy that planted it.
 public sealed class PathBlock : Component
 {
-	public const float Along = 64f;
-	public const float Across = 72f;
-	public const float Height = 140f;
+	public static float Along { get { Measure(); return along * GameScale; } }
+	public static float Across { get { Measure(); return across * GameScale; } }
+	public static float Height { get { Measure(); return height * GameScale; } }
+	const string ModelPath = "models/barrier.vmdl";
+	const float GameScale = 2f;
+	const float FallbackAlong = 64f;
+	const float FallbackAcross = 72f;
+	const float FallbackHeight = 140f;
+
+	static float along = FallbackAlong;
+	static float across = FallbackAcross;
+	static float height = FallbackHeight;
+	static Rotation align = Rotation.Identity;
+	static Vector3 anchor;
+	static bool shaped;
 
 	static readonly Color Tint = Color.White;
 
@@ -20,7 +32,7 @@ public sealed class PathBlock : Component
 	Vector2 tangent;
 	Vector2 normal;
 
-	// travelMark is an absolute RingRunner.TravelledArc value; the cube stands on the lane at that point.
+	// travelMark is an absolute RingRunner.TravelledArc value; the block stands on the lane at that point.
 	public static PathBlock Spawn( GameLoop loop, float travelMark, Enemy owner )
 	{
 		if ( !loop.IsValid() || !loop.Runner.IsValid() || !loop.Scene.IsValid() )
@@ -39,11 +51,29 @@ public sealed class PathBlock : Component
 		block.tangent = new Vector2( MathF.Sin( block.Angle ), -MathF.Cos( block.Angle ) );
 		block.Flat = block.normal * runner.Radius;
 
-		Blocks.SpawnBox( go, "Cube",
-			new Vector3( block.Flat.x, block.Flat.y, Height * 0.5f ),
-			Blocks.FlatFacing( block.tangent ),
-			new Vector3( Along, Across, Height ),
-			Tint );
+		var facing = Blocks.FlatFacing( block.tangent );
+		var model = Model.Load( ModelPath );
+		Measure();
+		if ( shaped )
+		{
+			var mesh = loop.Scene.CreateObject();
+			mesh.Name = "Barrier";
+			mesh.Parent = go;
+			var rot = facing * align;
+			mesh.WorldRotation = rot;
+			mesh.LocalScale = Vector3.One * GameScale;
+			mesh.WorldPosition = new Vector3( block.Flat.x, block.Flat.y, 0f ) - rot * (anchor * GameScale);
+
+			var renderer = mesh.AddComponent<ModelRenderer>();
+			renderer.Model = model;
+			renderer.Tint = Tint;
+			renderer.RenderType = ModelRenderer.ShadowRenderType.On;
+		}
+		else
+		{
+			var center = new Vector3( block.Flat.x, block.Flat.y, Height * 0.5f );
+			Blocks.SpawnBox( go, "Cube", center, facing, new Vector3( Along, Across, Height ), Tint );
+		}
 
 		go.WorldPosition = Vector3.Zero;
 		loop.PathBlocks.Add( block );
@@ -54,7 +84,7 @@ public sealed class PathBlock : Component
 	public static float AngleAt( RingRunner runner, float travelMark )
 		=> runner.Angle - (travelMark - runner.TravelledArc) / runner.Radius;
 
-	// Distance along the lane (travelled arc) at which a body of the given radius first touches / has fully cleared the cube.
+	// Distance along the lane (travelled arc) at which a body of the given radius first touches / has fully cleared the block.
 	public float NearEdge( float reach ) => TravelMark - Along * 0.5f - reach;
 	public float FarEdge( float reach ) => TravelMark + Along * 0.5f + reach;
 
@@ -86,7 +116,7 @@ public sealed class PathBlock : Component
 		return allowed;
 	}
 
-	// A dash that finished inside a cube is carried to the far face (or back to the near face for a back dash).
+	// A dash that finished inside a block is carried to the far face (or back to the near face for a back dash).
 	public static float Carry( GameLoop loop, float travelled, bool forward, float reach )
 	{
 		if ( !loop.IsValid() )
@@ -108,7 +138,7 @@ public sealed class PathBlock : Component
 		return 0f;
 	}
 
-	// First cube touched by a round of the given radius travelling a -> b, with the distance to first contact.
+	// First block touched by a round of the given radius travelling a -> b, with the distance to first contact.
 	public static PathBlock Nearest( GameLoop loop, Vector2 a, Vector2 b, float radius, out float distance )
 	{
 		distance = 0f;
@@ -168,7 +198,7 @@ public sealed class PathBlock : Component
 		return enter <= leave;
 	}
 
-	// Any shot that does damage breaks the cube at once. Dashing past it does not.
+	// Any shot that does damage breaks the block at once. Dashing past it does not.
 	public void Break()
 	{
 		if ( !GameObject.IsValid() )
@@ -188,5 +218,114 @@ public sealed class PathBlock : Component
 	{
 		if ( loop.IsValid() )
 			loop.PathBlocks.Remove( this );
+	}
+
+	static void Measure()
+	{
+		if ( shaped )
+			return;
+
+		var model = Model.Load( ModelPath );
+		var bounds = model.IsValid() ? model.Bounds : default;
+		if ( !model.IsValid() || model.IsError || bounds.Size.Length < 0.01f )
+			return;
+
+		var up = UpAxis( bounds, out var upSign );
+		Split( bounds.Size, up, out var alongAxis, out var acrossAxis );
+		align = Rotation.LookAt( Unit( alongAxis, 1f ), Unit( up, upSign ) ).Inverse;
+		along = Comp( bounds.Size, alongAxis );
+		across = Comp( bounds.Size, acrossAxis );
+		height = Comp( bounds.Size, up );
+		var floor = upSign > 0f ? Comp( bounds.Mins, up ) : Comp( bounds.Maxs, up );
+		anchor = Set( bounds.Center, up, floor );
+		shaped = true;
+	}
+
+	static int UpAxis( BBox bounds, out float sign )
+	{
+		var best = 2;
+		var bestScore = float.NegativeInfinity;
+		sign = 1f;
+		for ( var i = 0; i < 3; i++ )
+		{
+			var min = Comp( bounds.Mins, i );
+			var max = Comp( bounds.Maxs, i );
+			var size = max - min;
+			if ( size < 0.001f )
+				continue;
+
+			var mid = (min + max) * 0.5f / size;
+			var low = -MathF.Abs( min ) / size + mid;
+			var high = -MathF.Abs( max ) / size - mid;
+			if ( low > bestScore )
+			{
+				bestScore = low;
+				best = i;
+				sign = 1f;
+			}
+
+			if ( high > bestScore )
+			{
+				bestScore = high;
+				best = i;
+				sign = -1f;
+			}
+		}
+
+		return best;
+	}
+
+	static void Split( Vector3 size, int up, out int alongAxis, out int acrossAxis )
+	{
+		var first = -1;
+		var second = -1;
+		for ( var i = 0; i < 3; i++ )
+		{
+			if ( i == up )
+				continue;
+
+			if ( first < 0 )
+				first = i;
+			else
+				second = i;
+		}
+
+		if ( Comp( size, first ) <= Comp( size, second ) )
+		{
+			alongAxis = first;
+			acrossAxis = second;
+		}
+		else
+		{
+			alongAxis = second;
+			acrossAxis = first;
+		}
+	}
+
+	static float Comp( Vector3 v, int axis )
+	{
+		if ( axis == 0 )
+			return v.x;
+		if ( axis == 1 )
+			return v.y;
+		return v.z;
+	}
+
+	static Vector3 Unit( int axis, float sign )
+	{
+		if ( axis == 0 )
+			return Vector3.Forward * sign;
+		if ( axis == 1 )
+			return Vector3.Left * sign;
+		return Vector3.Up * sign;
+	}
+
+	static Vector3 Set( Vector3 v, int axis, float value )
+	{
+		if ( axis == 0 )
+			return new Vector3( value, v.y, v.z );
+		if ( axis == 1 )
+			return new Vector3( v.x, value, v.z );
+		return new Vector3( v.x, v.y, value );
 	}
 }
