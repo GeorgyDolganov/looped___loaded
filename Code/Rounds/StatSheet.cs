@@ -192,7 +192,21 @@ public static class StatSheet
 
 		var now = mod.Amount( rank, 0 );
 		var prev = rank <= 1 ? 0f : mod.Amount( rank - 1, 0 );
+		if ( mod.Stat == GunStat.BeamTick && prev > 0.001f && now > 0.001f )
+			return DescribeFaster( prev, now );
+
 		return DescribeDelta( mod.Stat, meta, now - prev );
+	}
+
+	// Interval is the gap between hits. A shorter gap means the bolt hits more often.
+	static StatLine? DescribeFaster( float before, float after )
+	{
+		var pct = (int)MathF.Round( (before / after - 1f) * 100f, MidpointRounding.AwayFromZero );
+		if ( pct == 0 )
+			return null;
+
+		var lead = pct > 0 ? "+" : "-";
+		return new StatLine( $"{lead}{Math.Abs( pct )}% faster", pct > 0 ? 1 : -1 );
 	}
 
 	static StatLine? DescribeMul( TrinketMod mod, StatMeta meta, int rank )
