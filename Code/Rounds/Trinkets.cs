@@ -19,6 +19,10 @@ public static class Trinkets
 		if ( card is null || card.Id == "BORE" || Live( card.Requires ).Count > 0 )
 			return false;
 
+		// Spike replaces the shot. Nothing else requires it, so the dependent test would file it with gear.
+		if ( card.Id == "SPIKE" )
+			return true;
+
 		foreach ( var dep in Dependents( card ) )
 		{
 			if ( dep.InPool )

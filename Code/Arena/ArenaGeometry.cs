@@ -783,6 +783,28 @@ public sealed class ArenaGeometry
 		return tmin <= tmax;
 	}
 
+	// Positive outside the nearest core wall's center plane. With no core walls, past CoreRadius.
+	public float CoreGap( Vector2 flat )
+	{
+		var best = float.NegativeInfinity;
+		var found = false;
+		foreach ( var wall in Walls )
+		{
+			if ( wall.Kind != WallKind.Core )
+				continue;
+
+			found = true;
+			var distance = wall.SignedDistance( flat );
+			if ( distance > best )
+				best = distance;
+		}
+
+		if ( !found )
+			return flat.Length - CoreRadius;
+
+		return best;
+	}
+
 	public bool Contain( ref Vector2 flat, ref Vector2 direction, float radius )
 	{
 		var corrected = false;
